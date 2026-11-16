@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "publishedAt": "2026-11-13",
+ "publishedAt": "2026-11-16",
  "app": {
   "versionName": "9.5",
   "versionCode": 26,
@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202611131305,
+  "version": 202611160311,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202611131305.zip",
-  "sha256": "fe286ba99d21655945f963f527f6f26b40a0897aa0a04708e8172e599109e355",
-  "size": 1306437,
-  "notes": "倒计时提醒默认只震动不响铃，不打断你听的播客；设置里可改成震动+铃声"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202611160311.zip",
+  "sha256": "8ce55439f608bc4a9a620d6300fcf6e270f27719da4274ebbf577904f848302e",
+  "size": 1317324,
+  "notes": "新增每周练手：挑复杂的硬菜和面食，标明德国哪里买得到、练什么、提前做什么、哪里容易翻车；首页有本周推荐"
  }
 }
