@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "publishedAt": "2026-11-16",
+ "publishedAt": "2026-11-25",
  "app": {
   "versionName": "9.5",
   "versionCode": 26,
@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202611160311,
+  "version": 202611251405,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202611160311.zip",
-  "sha256": "8ce55439f608bc4a9a620d6300fcf6e270f27719da4274ebbf577904f848302e",
-  "size": 1317324,
-  "notes": "新增每周练手：挑复杂的硬菜和面食，标明德国哪里买得到、练什么、提前做什么、哪里容易翻车；首页有本周推荐"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202611251405.zip",
+  "sha256": "b8f727ece998091e2c47100f9dfc68c3959d7cce6aedced86ca9aba2f2399847",
+  "size": 1318538,
+  "notes": "黄焖鸡加了大庆是个厨的做法"
  }
 }
