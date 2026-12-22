@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202612221203,
+  "version": 202612221231,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612221203.zip",
-  "sha256": "37a8955cc3a55ff6f599417d7059c20ccda65e9bd19276c4668ec23530aae090",
-  "size": 1333129,
-  "notes": "新加 30 道常见家常菜的做法（GPT 整理）；改对六百多条标错的食材；修好 7 个小毛病"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612221231.zip",
+  "sha256": "74b52f8b91ce3b6fcb613c5de3e95d06983c518da2f066effc18dd14c906c678",
+  "size": 1342988,
+  "notes": "修了三十来个小毛病：一周点菜名乱码、每周练手记不上、清单勾选串行、份量和计时算错；能做什么可以按主料看；搜红烧茄子能看到做法。"
  }
 }
