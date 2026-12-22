@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202612221231,
+  "version": 202612221403,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612221231.zip",
-  "sha256": "74b52f8b91ce3b6fcb613c5de3e95d06983c518da2f066effc18dd14c906c678",
-  "size": 1342988,
-  "notes": "修了三十来个小毛病：一周点菜名乱码、每周练手记不上、清单勾选串行、份量和计时算错；能做什么可以按主料看；搜红烧茄子能看到做法。"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612221403.zip",
+  "sha256": "37853b136f4f6de8d18192986db32776a50283950dbb94314ac8336c03b982f9",
+  "size": 24157620,
+  "notes": "新界面：菜都配上成品照，字体和排版重做"
  }
 }
