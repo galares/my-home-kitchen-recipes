@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202612220216,
+  "version": 202612221203,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612220216.zip",
-  "sha256": "adc037965d3310e5cccd7e5b4abca27ee7ff7413f40da04087cab6332e1f0117",
-  "size": 1321466,
-  "notes": "首页直接给“今晚可以做这三道”，快坏的食材先用"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612221203.zip",
+  "sha256": "37a8955cc3a55ff6f599417d7059c20ccda65e9bd19276c4668ec23530aae090",
+  "size": 1333129,
+  "notes": "新加 30 道常见家常菜的做法（GPT 整理）；改对六百多条标错的食材；修好 7 个小毛病"
  }
 }
