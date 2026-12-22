@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "publishedAt": "2026-11-25",
+ "publishedAt": "2026-12-22",
  "app": {
   "versionName": "9.5",
   "versionCode": 26,
@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202611251405,
+  "version": 202612220134,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202611251405.zip",
-  "sha256": "b8f727ece998091e2c47100f9dfc68c3959d7cce6aedced86ca9aba2f2399847",
-  "size": 1318538,
-  "notes": "黄焖鸡加了大庆是个厨的做法"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612220134.zip",
+  "sha256": "8026ed088d627b321247c510f2c0e2ef33a568a38d49d260929e3f8f6813686a",
+  "size": 1319460,
+  "notes": "有做法的菜排在前面；番茄炒蛋这类同一道菜的不同叫法合并了；修好了结果很少也显示“再看 80 道”"
  }
 }
