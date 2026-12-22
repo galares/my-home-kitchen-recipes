@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202612221403,
+  "version": 202612222056,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612221403.zip",
-  "sha256": "37853b136f4f6de8d18192986db32776a50283950dbb94314ac8336c03b982f9",
-  "size": 24157620,
-  "notes": "新界面：菜都配上成品照，字体和排版重做"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612222056.zip",
+  "sha256": "cfc163fc06e8c4e3663efedea5a47608f4164eaf34e5a8788ae3cf75db60a8a7",
+  "size": 25019838,
+  "notes": "新增 20 道抖音收藏里的做法，在收藏页下面"
  }
 }
