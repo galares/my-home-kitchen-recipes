@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202612220207,
+  "version": 202612220216,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612220207.zip",
-  "sha256": "ba39b64d9ad33f588a91fb95fb238ee57d7a54f3742e823056cc6a830122981b",
-  "size": 1319957,
-  "notes": "“能做什么”顶上的按钮精简成一行，其余收进“筛选”"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612220216.zip",
+  "sha256": "adc037965d3310e5cccd7e5b4abca27ee7ff7413f40da04087cab6332e1f0117",
+  "size": 1321466,
+  "notes": "首页直接给“今晚可以做这三道”，快坏的食材先用"
  }
 }
