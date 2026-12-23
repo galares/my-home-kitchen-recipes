@@ -1,0 +1,107 @@
+/* 每周练手：从村驴的菜里挑“费工、能练手艺”的硬菜和面食，标明德国哪里买得到。
+   数据是人工挑的（买得到的料才进来），做法本身用村驴的，这里只补：练什么、买什么、提前做什么、哪里容易翻车。 */
+(function () {
+  var P = [
+    { n: '红烧狮子头', k: '肉', s: 4, t: '约 2.5 小时', skill: '肉馅摔打上劲、不散不柴；小火慢炖入味', buy: '混合绞肉 Hackfleisch gemischt（肥瘦 3:7 最好，或买五花肉自己剁）、大白菜 Chinakohl、鸡蛋、姜葱', asia: '荸荠（罐头，可不放）、老抽', prep: '前一天可以把肉馅调好放冷藏', flop: '肉馅太瘦会柴；炖的时候开大火会散' },
+    { n: '东坡肉', k: '肉', s: 4, t: '约 3 小时', skill: '焯水去腥、炒糖色、小火炖到酥而不烂', buy: '带皮五花肉 Schweinebauch mit Schwarte（肉店或 REWE 肉柜）、姜葱、冰糖', asia: '绍兴黄酒（没有就用 Reiswein 或干白）、老抽', prep: '五花肉切方块、焯水可以前一晚做', flop: '糖色炒过头发苦；炖煮时水加太多' },
+    { n: '梅菜扣肉', k: '肉', s: 5, t: '约 4 小时', skill: '炸皮上色、切均匀的片、蒸到软烂', buy: '带皮五花肉、姜、蒜、八角', asia: '梅干菜（亚超有袋装）、老抽、冰糖', prep: '梅干菜要先泡洗；整块肉先煮再炸', flop: '热油炸皮会溅，肉皮要擦干、盖半个锅盖' },
+    { n: '冰糖肘子', k: '肉', s: 4, t: '约 3 小时', skill: '炒糖色、大块肉炖烂、收汁亮油', buy: '猪肘 Schweinshaxe / Eisbein（生的那种，超市有）、姜葱、八角', asia: '冰糖、老抽', prep: '肘子要提前焯水、拔毛检查', flop: '买成腌过的 Eisbein 会很咸，要买生的 Haxe' },
+    { n: '啤酒鸭', k: '肉', s: 3, t: '约 1.5 小时', skill: '煸鸭肉出油、用啤酒炖，很适合德国买料', buy: '鸭腿 Entenkeule 或整鸭 Ente（Edeka/REWE 常有冷冻的）、啤酒（随便一款淡啤）、姜、大蒜、青红椒', asia: '郫县豆瓣酱（可选）、生抽老抽', prep: '无', flop: '鸭皮下的油要煸出来，不然很腻' },
+    { n: '锅包肉', k: '肉', s: 4, t: '约 1 小时', skill: '挂糊、复炸酥脆、糖醋汁快速裹匀', buy: '猪里脊 Schweinefilet、土豆淀粉（Kartoffelstärke，超市烘焙区有）、胡萝卜、葱姜', asia: '米醋（没有就用白醋 + 一点点苹果醋）', prep: '肉片提前腌 20 分钟', flop: '糖醋汁熬太久就不脆；第二遍炸要大火快炸' },
+    { n: '糖醋里脊', k: '肉', s: 3, t: '约 1 小时', skill: '挂糊复炸、控制糖醋比例', buy: '猪里脊 Schweinefilet、土豆淀粉、番茄酱 Ketchup、白醋、糖', asia: '无', prep: '无', flop: '炸的油温低就软；汁别熬干' },
+    { n: '糖醋排骨', k: '肉', s: 3, t: '约 1.5 小时', skill: '排骨焯水煎香、炒糖色收汁', buy: '小排 Spareribs / Rippchen（肉店或 REWE 有）、白醋、糖、姜', asia: '冰糖、料酒（用黄酒或白葡萄酒也行）', prep: '无', flop: '最后收汁别大火，容易糊' },
+    { n: '把子肉', k: '肉', s: 3, t: '约 2.5 小时', skill: '五花肉卤到软烂入味', buy: '五花肉 Schweinebauch、姜葱、八角、桂皮', asia: '老抽、冰糖、料酒', prep: '无', flop: '要小火，大火会缩成一团' },
+    { n: '酱牛肉', k: '肉', s: 3, t: '约 3 小时（+ 放凉一晚）', skill: '卤制火候、放凉后切薄片', buy: '牛腱 Rinderbeinscheibe / Tafelspitz（肉店）、姜葱、八角、桂皮、香叶', asia: '甜面酱、老抽、黄酱', prep: '卤好泡在汤里放凉一夜，更入味', flop: '趁热切会碎，一定要放凉' },
+    { n: '沸腾水煮鱼', k: '鱼', s: 4, t: '约 1 小时', skill: '片鱼片、码味、泼热油激出香味', buy: '白鱼片 Seelachs / Pangasius / Kabeljau（冷冻也行）、豆芽 Sojasprossen、干辣椒、大蒜', asia: '郫县豆瓣酱、花椒（红的和青的）', prep: '鱼片提前腌 15 分钟', flop: '鱼片煮太久会老，最后一步油要够热' },
+    { n: '红烧大鲤鱼', k: '鱼', s: 3, rare: 1, t: '约 1 小时', skill: '煎鱼不粘锅、红烧收汁', buy: '鲤鱼 Karpfen（秋冬鱼摊、圣诞前后最容易买）、姜葱蒜', asia: '豆瓣酱、老抽', prep: '让鱼摊帮忙去鳞去内脏', flop: '鱼没擦干就下锅会粘皮' },
+    { n: '牛肉拉面', k: '面食', s: 5, t: '约 3 小时', skill: '和面醒面、拉面手法、清汤牛肉汤', buy: '高筋面粉 Type 550 或 Pizzamehl、牛骨 Rinderknochen（肉店）、牛腱、白萝卜、香菜', asia: '拉面用的碱水：用烘焙小苏打 Natron 烤过代替', prep: '面团前一晚和好醒着，汤也可以前一天熬', flop: '面没醒透拉不开；碱水加太多会发黄发苦' },
+    { n: '手工拉条子', k: '面食', s: 4, t: '约 2 小时', skill: '醒面、盘条、拉长条', buy: '高筋面粉、牛肉或羊肉 Lamm、洋葱、青椒、番茄', asia: '无', prep: '面要醒够 1 小时以上', flop: '面团没醒透一拉就断' },
+    { n: '水扯面', k: '面食', s: 3, t: '约 1.5 小时', skill: '醒面后扯成宽面片', buy: '高筋面粉、青菜、鸡蛋、葱', asia: '辣椒面、香醋', prep: '面团提前醒好', flop: '面片太厚煮不熟，扯得要薄' },
+    { n: '水晶蒸饺', k: '面食', s: 5, t: '约 2 小时', skill: '烫面（澄粉）、擀薄皮、捏褶', buy: '玉米淀粉 Speisestärke、土豆淀粉、虾仁 Garnelen（冷冻）、猪肉馅、竹笋（罐头）', asia: '澄粉（小麦淀粉，亚超有）', prep: '馅可以前一天调好', flop: '烫面水不够烫皮就粘；蒸太久会塌' },
+    { n: '爆汁牛肉蒸饺', k: '面食', s: 3, t: '约 1.5 小时', skill: '调馅打水上劲、包饺子', buy: '牛肉馅 Rinderhack（肥一点的）、洋葱、姜、普通面粉、白菜', asia: '无', prep: '馅要先打上劲，提前一小时腌', flop: '牛肉太瘦就不爆汁，可以加一点肥肉馅' },
+    { n: '鲜肉大包子', k: '面食', s: 4, t: '约 2.5 小时', skill: '发面、调肉馅、包褶、蒸熟不塌', buy: '中筋面粉 Type 405/550、干酵母 Trockenhefe、猪肉馅、葱姜', asia: '无', prep: '面团先发酵到两倍大', flop: '蒸好后别马上开盖，会塌' },
+    { n: '发面千层饼', k: '面食', s: 3, t: '约 2 小时', skill: '发面、擀开抹油、叠层', buy: '中筋面粉、干酵母、食用油、盐', asia: '无', prep: '面团发酵 1 小时', flop: '层与层之间油要抹够' },
+    { n: '绉纱馄饨', k: '面食', s: 4, t: '约 1.5 小时', skill: '把面皮擀到几乎透明、包小馄饨', buy: '高筋面粉、猪肉馅、虾仁、紫菜', asia: '无', prep: '面团要醒一会儿才好擀', flop: '擀的时候一定要撒足够的玉米淀粉' },
+    { n: '梅干菜酱肉包', k: '面食', s: 4, t: '约 3 小时', skill: '发面包子、梅干菜炒香拌肉馅', buy: '中筋面粉、干酵母、五花肉、葱姜', asia: '梅干菜', prep: '梅干菜前一晚泡发，肉馅提前炒好', flop: '馅太湿会渗水弄破皮' },
+    { n: '炸酱面', k: '面食', s: 2, t: '约 1 小时', skill: '炒酱要有耐心、手擀面', buy: '五花肉丁、黄瓜、胡萝卜、豆芽、手擀面或意面', asia: '黄酱或甜面酱', prep: '无', flop: '酱要小火慢炒出香，别糊了' }
+  ];
+  var KINDS = ['全部', '肉', '鱼', '面食'];
+  var kindF = '全部', onlyNew = false;
+
+  function list() {
+    return P.filter(function (p) { return typeof CL !== 'undefined' && CL[p.n]; });
+  }
+  function weekKey() {
+    var d = new Date(), t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    var day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day);
+    var y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    return t.getUTCFullYear() + '-' + Math.ceil(((t - y0) / 864e5 + 1) / 7);
+  }
+  function weekNum() { return parseInt(weekKey().split('-')[1], 10) + parseInt(weekKey().split('-')[0], 10) * 53; }
+  function st() { var s = LS.get('pr9', null); if (!s || s.w !== weekKey()) s = { w: weekKey(), o: 0 }; return s; }
+  /* 本周这一道：优先挑没做过的，用周数轮换，“换一道”往后挪 */
+  function thisWeek() {
+    var all = list().filter(function (p) { return p.s >= 3 && !p.rare; }), fresh = all.filter(function (p) { return !madeN(p.n); }), pool = fresh.length ? fresh : all;
+    if (!pool.length) return null;
+    return pool[(weekNum() + st().o) % pool.length];
+  }
+  function stars(n) { return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
+  function tier(p) { return p.asia && p.asia !== '无' ? '<span class="pr-tag asia">要跑趟亚超</span>' : '<span class="pr-tag shop">超市就买齐</span>'; }
+
+  window.homePracticeCard = function () {
+    var p = thisWeek();
+    if (!p) return '';
+    return '<button class="home-card" data-act="goPrac">' + art(p.n) + '<b>这周练手</b><span>' + E(p.n) + '</span></button>';
+  };
+
+  function bigCard(p) {
+    var made = madeN(p.n);
+    return '<div class="pr-big">' + art(p.n) + '<div class="pr-top"><h2>' + E(p.n) + '</h2><span class="pr-stars">' + stars(p.s) + '</span></div>' +
+      '<p class="pr-meta">' + E(p.t) + ' · ' + E(p.k === '面食' ? '面食' : p.k + '菜') + ' ' + tier(p) + (made ? ' <span class="pr-tag made">做过 ' + made + ' 次</span>' : '') + '</p>' +
+      '<dl class="pr-dl"><dt>这道菜练什么</dt><dd>' + E(p.skill) + '</dd>' +
+      '<dt>超市能买到（REWE / Edeka / Lidl）</dt><dd>' + E(p.buy) + '</dd>' +
+      (p.asia && p.asia !== '无' ? '<dt>亚超才有</dt><dd>' + E(p.asia) + '</dd>' : '') +
+      (p.prep && p.prep !== '无' ? '<dt>提前做</dt><dd>' + E(p.prep) + '</dd>' : '') +
+      '<dt>最容易翻车</dt><dd>' + E(p.flop) + '</dd></dl>' +
+      '<div class="btn-row"><button class="btn primary" data-act="prCook" data-n="' + E(p.n) + '">开始做饭</button><button class="btn" data-act="prOpen" data-n="' + E(p.n) + '">看村驴做法</button><button class="btn" data-act="prShop" data-n="' + E(p.n) + '">用料加进清单</button></div></div>';
+  }
+
+  window.renderPractice = function () {
+    var all = list(), p = thisWeek(), rows = all.filter(function (x) {
+      return (kindF === '全部' || x.k === kindF) && (!onlyNew || !madeN(x.n));
+    });
+    $('pPrac').innerHTML = '<div class="crumb"><button class="back" data-act="setBack" aria-label="返回">‹</button><h2>每周练手</h2></div>' +
+      '<p class="small">每周挑一道比平时小炒复杂的菜练手艺。料都是德国买得到的，需要去亚超的会标出来。做过的菜会往后排。</p>' +
+      (p ? '<div class="head-row"><h2 class="block-title">这周练这道</h2><button class="swap" data-act="prSwap">换一道</button></div>' + bigCard(p) : '') +
+      '<h2 class="block-title">全部练手菜 ' + all.length + ' 道</h2>' +
+      '<div class="chips">' + KINDS.map(function (k) { return '<button class="chip ' + (kindF === k ? 'on' : '') + '" data-act="prKind" data-k="' + k + '">' + k + '</button>'; }).join('') + '<button class="chip ' + (onlyNew ? 'on' : '') + '" data-act="prNew">没做过的</button></div>' +
+      '<ul class="dish-list">' + rows.map(function (x) {
+        return '<li><button class="dish-row pr-row" data-act="prPick" data-n="' + E(x.n) + '">' + art(x.n) + '<span class="m-main"><b>' + E(x.n) + '</b><span class="m-sub">' + E(x.t) + (madeN(x.n) ? '，做过 ' + madeN(x.n) + ' 次' : '') + '</span><span class="m-sub">' + stars(x.s) + '</span></span>' + tier(x) + '</button></li>';
+      }).join('') + '</ul>';
+  };
+
+  var byN = function (n) { return P.filter(function (p) { return p.n === n; })[0]; };
+  window.prAct = {
+    goPrac: function () { goPage('Prac'); },
+    prSwap: function () { var s = st(); s.o++; LS.set('pr9', s); renderPractice(); },
+    prKind: function (el) { kindF = el.getAttribute('data-k'); renderPractice(); },
+    prNew: function () { onlyNew = !onlyNew; renderPractice(); },
+    prPick: function (el) {
+      /* 点列表里的某道：把它设成本周这一道（没做过的池里的位置对不上就直接弹详情） */
+      var p = byN(el.getAttribute('data-n'));
+      $('modalBody').innerHTML = bigCard(p) + '<div class="btn-row"><button class="btn" data-act="modalClose">关闭</button></div>';
+      showModal();
+    },
+    prOpen: function (el) { closeModal(); openR(el.getAttribute('data-n')); },
+    prCook: function (el) {
+      closeModal();
+      curDish = el.getAttribute('data-n'); clPick = 0; clK = 1; clDone = {};
+      clCookOpen(curDish);
+    },
+    prShop: function (el) {
+      var n = el.getAttribute('data-n'), r = CL[n] && CL[n][0]; if (!r) return;
+      shop.push({ name: n, mult: 1, items: r.ing.map(function (i) { return [i[0], i[1] || '']; }) }); saveShop(); toast('用料已加入清单');
+    }
+  };
+  Object.keys(window.prAct).forEach(function (k) { ACTS[k] = window.prAct[k]; });
+})();

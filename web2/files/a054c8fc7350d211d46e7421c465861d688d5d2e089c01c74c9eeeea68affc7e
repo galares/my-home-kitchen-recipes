@@ -1,0 +1,65 @@
+/* 一周菜谱 · 增肌/干净饮食（8.7） */
+#pWeek .page-heading{padding:4px 0 14px}
+.week-panel{margin-bottom:16px}
+.week-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin:4px 0 12px}
+.week-settings-grid label{display:flex;flex-direction:column;gap:5px;font-size:var(--f1);color:var(--muted);min-width:0}
+.week-settings-grid input[type="number"],.week-settings-grid select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font-size:var(--f2);width:100%}
+.week-check{flex-direction:row!important;align-items:center;gap:8px!important;min-height:44px;padding-top:18px;font-size:var(--f2);color:var(--text)}
+.week-check input{width:18px;height:18px;accent-color:var(--accent)}
+.week-actions{display:flex;gap:8px;flex-wrap:wrap}
+.week-actions button{flex:1 1 auto}
+.week-note{font-size:var(--f1);color:var(--muted);line-height:1.6;margin:10px 0 0}
+.week-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.week-stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}
+.week-stat b{display:block;font-size:var(--f3);line-height:1.25;overflow-wrap:anywhere}
+.week-stat span{font-size:var(--f1);color:var(--muted)}
+.week-days{display:grid;grid-template-columns:1fr;gap:12px}
+.week-day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.week-day-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.week-day-head h3{font-size:var(--f3);margin:0}
+.week-day-head .small{font-size:var(--f1);text-align:right}
+.week-bar{height:6px;border-radius:6px;background:var(--line);overflow:hidden;margin:0 0 12px}
+.week-bar i{display:block;height:100%;background:var(--accent);border-radius:6px;transition:width .25s}
+.week-meal{border-top:1px dashed var(--line);padding-top:10px;margin-top:10px}
+.week-meal:first-of-type{border-top:0;padding-top:0;margin-top:0}
+.week-meal-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:var(--f2)}
+.week-meal-head b{font-size:var(--f2)}
+.week-meal-head span{font-size:var(--f1);color:var(--muted)}
+.week-slot{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.week-slot:last-child{border-bottom:0}
+.week-open{min-height:40px;border:0;background:none;padding:4px 0;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-weight:600;font-size:var(--f2);color:var(--text);overflow-wrap:anywhere}
+.week-open:hover{color:var(--accent)}
+.week-open .week-kind{font-size:var(--f1);font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+.week-macro{font-size:var(--f1);color:var(--muted);white-space:nowrap}
+.week-swap{min-height:38px;padding:6px 10px;font-size:var(--f1);border-radius:9px}
+.week-cart{margin-top:16px}
+.week-cart button{width:100%}
+.week-empty{padding:18px;color:var(--muted);font-size:var(--f2);line-height:1.7}
+@media(min-width:761px){.week-days{grid-template-columns:repeat(2,minmax(0,1fr))}.week-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:360px){.week-settings-grid{grid-template-columns:1fr}.week-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 重排版：不套框，菜前面放照片 */
+.panel{border:0;border-radius:14px;background:var(--fill)}
+.panel button{border:0;background:var(--card);font-weight:500}
+.panel button.primary{background:var(--accent);font-weight:600}
+.panel .chip{min-height:40px}.panel .chip.on{background:var(--rim-soft);font-weight:600}
+.panel .chip:not(.on){color:var(--text)}
+.panel .chips{margin-top:10px}.panel .week-actions{margin-top:14px}
+.week-day{border:0;border-radius:0;padding:0;background:none}
+.week-days{gap:28px}
+.week-day-head h3{font-size:var(--f4)}
+.week-bar{height:3px}
+.week-meal{border-top:0}.week-meal-head b{font-size:var(--f2);color:var(--muted);font-weight:600}
+.week-slot{border:0;padding:6px 0;grid-template-columns:minmax(0,1fr) auto auto}
+.week-slot.has-ph{grid-template-columns:52px minmax(0,1fr) auto auto;gap:12px}
+.week-slot .art{width:52px;height:52px}
+.week-open{font-size:var(--f3)}
+.week-open .week-kind{border:0;padding:0;font-size:var(--f1)}
+.week-tags{gap:8px}
+.week-swap{border:0;background:var(--fill);font-weight:500;font-size:var(--f2)}
+.week-summary{gap:0;padding:12px 0;border-radius:12px;background:var(--fill)}
+.week-stat{border:0;border-radius:0;padding:0 6px;background:none;text-align:center}
+.week-stat+.week-stat{border-left:1px solid var(--line)}
+.week-stat b{font-size:var(--f3)}.week-stat span{display:block;line-height:1.4}
+.week-more{margin-top:20px}
+.week-stat b{white-space:nowrap}
+.week-meal{padding-top:4px;margin-top:8px}

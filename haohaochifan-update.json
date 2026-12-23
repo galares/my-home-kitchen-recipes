@@ -2,13 +2,13 @@
  "schemaVersion": 1,
  "publishedAt": "2026-12-23",
  "app": {
-  "versionName": "9.5",
-  "versionCode": 26,
-  "apkUrl": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/apk/haohaochifan-9.5.apk",
+  "versionName": "9.6",
+  "versionCode": 27,
+  "apkUrl": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/apk/haohaochifan-9.6.apk",
   "manualUrl": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/apk/latest.apk",
-  "sha256": "37ac31d212be95fac2dddc186e5b0455b600a5d30740b3f129b9c541cbd31fbc",
-  "size": 1324839,
-  "notes": "新增做饭模式：一步一屏大字、屏幕常亮；步骤里的时间可以一键计时，到点响铃震动；用料可以按 ½/1.5/2/3 倍换算"
+  "sha256": "6a1d3f1fbcf16965b176812b185ce030611fdbbfe26ee665f6d66fc7f4d1555f",
+  "size": 29468245,
+  "notes": "以后更新只下载有变化的部分，也不会再提示文件过多。直接覆盖安装，不要先卸载，收藏和清单都会保留"
  },
  "recipes": {
   "version": 1,
@@ -23,5 +23,14 @@
   "sha256": "e06fdf2ba17ebc0cb81905d774c7ca67bf0a480d26246b15aa3f5de8ae2dcd3e",
   "size": 29431481,
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
+ },
+ "web2": {
+  "version": 202612232057,
+  "minApp": 27,
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612232057.txt",
+  "sha256": "6c4f8789f379b24758f7b17e0415b257e081b3b92074bf2ad04aac260966e1cc",
+  "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
+  "size": 40855165,
+  "notes": "以后更新只下载有变化的部分，也不会再提示文件过多。直接覆盖安装，不要先卸载，收藏和清单都会保留"
  }
 }

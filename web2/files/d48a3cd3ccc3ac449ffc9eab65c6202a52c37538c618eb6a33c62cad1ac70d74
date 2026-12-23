@@ -1,0 +1,910 @@
+/* 好好吃饭 9.0：菜名目录 + 各平台一键搜索 + 自己存的链接。
+   data.js 提供 DISHES（[菜名,类型序号,菜系序号]）、TYPES、CUISINES、R（旧版带用料和营养的菜）。
+   fav2/shop2/cooked2/customRecipes3/weekPlan87 沿用旧版的键，覆盖安装后数据还在。 */
+var APP_VER = '9.6', APP_CODE = 27; // 和 AndroidManifest.xml 保持一致；只在浏览器里预览、没有原生桥时用
+var LS = {
+  get: function (k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('保存失败，手机空间可能不足'); } }
+};
+function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function $(id) { return document.getElementById(id); }
+
+var ICONS = {
+  bowl: '<path d="M3 11h18a9 9 0 0 1-5.500 8.300h-7A9 9 0 0 1 3 11zM9 7.500c-1-1.200 1-2 0-3.500M14 7.500c-1-1.200 1-2 0-3.500"/>',
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  grid: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+  heart: '<path d="M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z"/>',
+  sun: '<path d="M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"/>',
+  fridge: '<path d="M6 3h12v18H6zM6 10h12M9 6v1.500M9 13v3"/>',
+  cart: '<path d="M3 5h3l2 11h10l2-8H7M9 20h.01M17 20h.01"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>'
+};
+function icon(n, fill) { return '<svg viewBox="0 0 24 24" fill="' + (fill ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
+
+/* ---------- 平台 ---------- */
+var PLATFORMS = [
+  { id: 'douyin', name: '抖音', mark: '抖', color: '#161823', note: '短视频', app: 'snssdk1128://search/result?keyword=', web: 'https://www.douyin.com/search/' },
+  { id: 'xhs', name: '小红书', mark: '红', color: '#E6233C', note: '图文笔记', app: 'xhsdiscover://search/result?keyword=', web: 'https://www.xiaohongshu.com/search_result?keyword=' },
+  { id: 'bili', name: 'B 站', mark: 'B', color: '#E8739A', note: '长视频', app: 'bilibili://search?keyword=', web: 'https://m.bilibili.com/search?keyword=' },
+  { id: 'kuaishou', name: '快手', mark: '快', color: '#F2690D', note: '短视频', web: 'https://www.kuaishou.com/search/video?searchKey=' },
+  { id: 'xcf', name: '下厨房', mark: '下', color: '#C8553D', note: '菜谱', web: 'https://www.xiachufang.com/search/?keyword=' },
+  { id: 'youtube', name: 'YouTube', mark: 'Y', color: '#D21A1A', note: '长视频', web: 'https://www.youtube.com/results?search_query=' },
+  { id: 'google', name: 'Google', mark: 'G', color: '#3A70D8', note: '全网', web: 'https://www.google.com/search?q=' }
+];
+var LINK_HOSTS = [
+  [/douyin\.com|iesdouyin\.com/, '抖音'], [/xiaohongshu\.com|xhslink\.com/, '小红书'], [/bilibili\.com|b23\.tv/, 'B 站'],
+  [/kuaishou\.com|gifshow\.com|chenzhongtech\.com/, '快手'], [/xiachufang\.com/, '下厨房'], [/youtube\.com|youtu\.be/, 'YouTube'],
+  [/weixin\.qq\.com/, '微信'], [/zhihu\.com/, '知乎'], [/weibo\.(com|cn)/, '微博']
+];
+var MODS = ['做法', '家常', '正宗', '快手', '减脂', '空气炸锅'];
+var prefs = LS.get('prefs9', { off: [], web: [] });
+function platformsOn() { return PLATFORMS.filter(function (p) { return prefs.off.indexOf(p.id) < 0; }); }
+function openPlatform(id, query, forceWeb) {
+  var p = PLATFORMS.filter(function (x) { return x.id === id; })[0];
+  if (!p) return;
+  var q = encodeURIComponent(query);
+  var useApp = p.app && !forceWeb && prefs.web.indexOf(id) < 0;
+  var webUrl = p.web + q;
+  if (window.AndroidNav) AndroidNav.open(useApp ? p.app + q : '', webUrl, useApp ? query : '');
+  else window.open(webUrl, '_blank');
+  if (useApp) toast('已复制「' + query + '」，没搜到可以直接粘贴');
+}
+function openUrl(u) { if (window.AndroidNav) AndroidNav.open('', u, ''); else window.open(u, '_blank'); }
+
+/* ---------- 数据 ---------- */
+var fav = new Set(LS.get('fav2', []));
+var shop = LS.get('shop2', []);
+var shopDone = new Set(LS.get('shopDone9', []));
+var links = LS.get('links9', {});
+/* 做过记录：{菜名: [{d:'2026-11-13', n:'备注'}]}，存键 made9 */
+var made = LS.get('made9', {});
+var madeChanged = false;
+function saveMade() { LS.set('made9', made); if (curDish) madeChanged = true; }
+function madeKey(n) { return SAME[n] || n; } // 同一道菜的几个叫法共用一份记录
+function madeN(n) { return (made[madeKey(n)] || []).length; }
+function p2(x) { return (x < 10 ? '0' : '') + x; }
+function todayStr() { var t = new Date(); return t.getFullYear() + '-' + p2(t.getMonth() + 1) + '-' + p2(t.getDate()); }
+function dShort(d) { return (+d.slice(5, 7)) + '月' + (+d.slice(8, 10)) + '日'; }
+function madeRowHTML(name) {
+  var a = made[madeKey(name)] || [], last = a[a.length - 1];
+  return '<div class="made-row"><button class="btn" data-act="madeOpen">' + (a.length ? '做过 ' + a.length + ' 次 · 再记一笔' : '做过了，记一笔') + '</button>' +
+    (last ? '<span class="small">最近 ' + E(dShort(last.d)) + (last.n ? '：' + E(last.n) : '') + '</span>' : '') + '</div>';
+}
+function openMade(name) {
+  var a = made[madeKey(name)] || [];
+  $('modalBody').innerHTML = '<h3>' + E(name) + '</h3><p class="small">今天（' + E(dShort(todayStr())) + '）做了一次。有什么要记的，比如“盐少放”“火大了”，写在下面，下次做就能看到。</p>' +
+    '<textarea id="madeNote" rows="2" placeholder="备注（可以不写）" maxlength="80"></textarea>' +
+    '<div class="btn-row"><button class="btn" data-act="modalClose">取消</button><button class="btn primary" data-act="madeSave">记下来</button></div>' +
+    (a.length ? '<h4 class="cl-h">以前的记录</h4><ul class="made-list">' + a.slice().reverse().map(function (x, i) {
+      return '<li><span>' + E(dShort(x.d)) + (x.n ? '　' + E(x.n) : '') + '</span><button class="link-del" data-act="madeDel" data-i="' + (a.length - 1 - i) + '" aria-label="删除这条">×</button></li>';
+    }).join('') + '</ul>' : '');
+  showModal();
+}
+var customDishes = LS.get('customDishes9', []);
+var recents = LS.get('recents9', []);
+var userRecipes = LS.get('customRecipes3', []);
+userRecipes.forEach(function (r) { if (r && r.name && !R.some(function (x) { return x.name === r.name; })) { r.custom = true; R.push(r); } });
+var byR = {}; R.forEach(function (r) { byR[r.name] = r; });
+var ALL = [], byName = {};
+function addDish(name, t, c, extra) {
+  if (byName[name]) return byName[name];
+  var r = byR[name];
+  var tg = typeof TAGS !== 'undefined' && TAGS[name] ? ' ' + TAGS[name].replace(/[|,]/g, ' ') : ''; // 按食材搜：标过的菜也能搜到
+  if (CL[name]) tg += ' ' + CL[name].map(function (x) { return x.aka.join(' '); }).join(' ');
+  var d = { name: name, t: t, c: c, r: r, hay: name + tg +(r ? ' ' + (r.main || '') + ' ' + (r.ingredients || []).map(function (i) { return i[0]; }).join(' ') : ''), mine: !!extra };
+  ALL.push(d); byName[name] = d; return d;
+}
+function rebuildDishes() {
+  DISHES.forEach(function (x) { addDish(x[0], x[1], x[2]); });
+  R.forEach(function (r) { addDish(r.name, -1, -1, r.custom); });
+  customDishes.forEach(function (n) { addDish(n, -1, -1, true); });
+  mergeAliases();
+}
+/* 同一道菜的不同叫法：没做法的那个名字并进有做法的（番茄炒蛋 → 西红柿炒鸡蛋）。
+   用户在旧名字下存过东西的不藏，只是让它也能看到做法 */
+var ALIAS_OF = {}, SAME = {}; // SAME 连没藏的旧名字也算
+function dishKey(n) { return n.replace(/西红柿/g, '番茄').replace(/马铃薯|洋芋/g, '土豆').replace(/鸡蛋/g, '蛋'); }
+var OTHER_NAME = { '红烧茄子': '烧茄子' }; // 叫法差得远、换算不出来的，一条条写
+function mergeAliases() {
+  var idx = {}, fix = LS.get('tagfix9', {});
+  Object.keys(CL).forEach(function (n) { if (byName[n]) idx[dishKey(n)] = n; });
+  Object.keys(OTHER_NAME).forEach(function (n) { if (idx[OTHER_NAME[n]] && !idx[n]) idx[n] = idx[OTHER_NAME[n]]; });
+  ALL = ALL.filter(function (d) {
+    var n = d.name, to = !CL[n] && idx[dishKey(n)];
+    if (!to) return true;
+    SAME[n] = to;
+    if (made[n]) { // 旧名字下的“做过了”并过去
+      made[to] = (made[to] || []).concat(made[n]).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+      delete made[n]; saveMade();
+    }
+    if (linkCount(n) || fav.has(n) || fix[n] || customDishes.indexOf(n) >= 0) {
+      Object.defineProperty(CL, n, { value: CL[to], enumerable: false }); // 不可枚举：数菜、排一周时不重复算
+      return true;
+    }
+    ALIAS_OF[n] = to; byName[n] = byName[to];
+    (byName[to].also = byName[to].also || []).push(n);
+    return false;
+  });
+}
+function canon(n) { return ALIAS_OF[n] || n; }
+/* 两道菜其实是同一道：合并过的，或菜谱自带的别名里写着对方（蒸蛋羹、鸡蛋羹） */
+function sameDish(a, b) {
+  a = madeKey(a); b = madeKey(b);
+  var aka = function (x, y) { return (CL[x] || []).some(function (r) { return r.aka.some(function (k) { return dishKey(k) === dishKey(y); }); }); };
+  return a === b || aka(a, b) || aka(b, a);
+}
+/* 2 = App 里就能照着做（整理好的、自己写的步骤）或自己存过链接；1 = 有一条核对过的做法链接；0 = 只有菜名 */
+function howRank(d) {
+  var r = d.r;
+  return CL[d.name] || linkCount(d.name) || (r && r.custom && r.steps && r.steps.length) ? 2 : r && /^https?:/.test(r.source || '') ? 1 : 0;
+}
+function hasHow(d) { return howRank(d) ? 1 : 0; }
+function howFirst(list) { return [2, 1, 0].reduce(function (o, k) { return o.concat(list.filter(function (d) { return howRank(d) === k; })); }, []); }
+/* 村驴（抖音博主）视频整理出的做法：CUNLV = {菜名: [做法, …]}，赞多的在前 */
+var CL = typeof CUNLV !== 'undefined' ? CUNLV : {};
+/* 分类格子的代表菜；没写的取这一类里第一道有照片的 */
+var CAT_PIC = {'面条': '牛肉拉面', '饺子包子': '猪肉白菜饺子', '米饭': '蛋炒饭', '水果': '百香果酸辣柠檬虾', '奶制品': '鲜奶芋圆捞', '菌菇': '香菇油菜', '根茎': '清炒藕片', '家常': '西红柿炒鸡蛋', '川菜': '麻婆豆腐', '湘菜': '辣椒炒肉', '粤菜': '白灼虾', '鲁菜': '糖醋里脊', '苏菜': '红烧狮子头', '浙菜': '东坡肉', '东北': '锅包肉', '西北': '新疆大盘鸡', '京津': '京酱肉丝', '沪上': '葱油拌面', '台湾': '卤肉饭', '猪肉': '红烧肉', '牛肉': '洋葱炒牛肉', '羊肉': '葱爆羊肉', '鸡肉': '宫保鸡丁', '鸭鹅': '啤酒鸭', '鱼': '清蒸鲈鱼', '虾蟹': '茄汁大虾', '贝类海鲜': '花甲粉丝煲', '鸡蛋': '黄瓜炒鸡蛋', '豆腐豆制品': '家常豆腐', '土豆': '酸辣土豆丝', '番茄': '糖拌西红柿', '茄子': '鱼香茄子', '青菜': '白灼菜心', '瓜类': '拍黄瓜', '豆类': '蒜蓉四季豆', '全部村驴菜': '东北大丰收', '面点': '鲜肉大包子', '腌菜酱料': '辣白菜', '甜品饮品': '提拉米苏', '其他': '炸串'};
+var CL_CATS = ['热菜', '凉菜', '汤羹', '主食', '面点', '小吃', '早餐', '腌菜酱料', '甜品饮品'];
+var clPick = 0, clDone = {};
+function saveLinks() { LS.set('links9', links); }
+function linkCount(n) { return (links[n] || []).length; }
+
+/* ---------- 搜索 ---------- */
+var SYN = [['番茄', '西红柿'], ['土豆', '马铃薯', '洋芋'], ['红薯', '地瓜', '番薯'], ['包菜', '卷心菜', '圆白菜', '手撕包菜'], ['香菜', '芫荽'], ['虾仁', '虾'], ['青椒', '辣椒'], ['鸡胸', '鸡胸肉'], ['意面', '意大利面'], ['奶酪', '芝士'], ['玉米', '苞米'], ['花菜', '菜花', '花椰菜'], ['茄子', '矮瓜'], ['面条', '面']];
+function variants(t) {
+  for (var i = 0; i < SYN.length; i++) if (SYN[i].indexOf(t) >= 0) return SYN[i];
+  return [t];
+}
+function isSubseq(q, s) { var i = 0; for (var j = 0; j < s.length && i < q.length; j++) if (s[j] === q[i]) i++; return i === q.length; }
+function searchDishes(q) {
+  var tokens = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
+  var out = [], fixes = LS.get('tagfix9', {});
+  ALL.forEach(function (d) {
+    var fix = fixes[d.name], text = d.hay;
+    if (fix) text = fix.main.concat(fix.side, (CL[d.name] || []).map(function (r) { return r.aka.join(' '); })).join(' ');
+    var score = 0, hit = 0, hay = text.toLowerCase(), nms = [d.name].concat(d.also || []).map(function (x) { return x.toLowerCase(); });
+    for (var i = 0; i < tokens.length; i++) {
+      var vs = variants(tokens[i]), s = 0;
+      for (var k = 0; k < vs.length; k++) {
+        var own = vs[k] === tokens[i] ? 5 : 0; // 用户原话排在同义词前面
+        nms.forEach(function (name) {
+          var at = name.indexOf(vs[k]);
+          if (at === 0) s = Math.max(s, (name.length === vs[k].length ? 100 : 60) + own);
+          else if (at > 0) s = Math.max(s, 40 + own);
+        });
+        if (!s && vs[k].length >= 2 && hay.indexOf(vs[k]) >= 0) s = 15;
+      }
+      if (!s && tokens[i].length >= 2 && nms.some(function (name) { return isSubseq(tokens[i], name); })) s = 6;
+      if (!s) return;
+      score += s; hit = Math.max(hit, s);
+    }
+    var tier = nms.indexOf(tokens.join('')) >= 0 ? 3 : hit > 6 ? howRank(d) : 0; // 名字完全一样 > 有做法 > 有做法链接 > 去外面搜
+    if (linkCount(d.name)) score += 8;
+    if (fav.has(d.name)) score += 5;
+    out.push({ d: d, t: tier, s: score - d.name.length * 0.3 });
+  });
+  out.sort(function (a, b) { return b.t - a.t || b.s - a.s; });
+  return out.map(function (x) { return x.d; });
+}
+function highlight(name, q) {
+  var ts = q.trim().split(/\s+/).filter(Boolean), html = E(name);
+  ts.forEach(function (t) { variants(t).forEach(function (v) { var ev = E(v); if (ev && html.indexOf(ev) >= 0 && html.indexOf('<mark>') < 0) html = html.split(ev).join('<mark>' + ev + '</mark>'); }); });
+  return html;
+}
+function dishRow(d, q) {
+  var n = linkCount(d.name), side = [];
+  if (n) side.push('<span class="has">' + n + ' 个链接</span>');
+  if (fav.has(d.name)) side.push('<span class="heart">♥</span>');
+  if (madeN(d.name)) side.push('<span class="has">做过 ' + madeN(d.name) + ' 次</span>');
+  if (CL[d.name]) side.push(clSide(d.name));
+  else if (!n) side.push(howRank(d) === 2 ? '<span class="has">我写的做法</span>' : hasHow(d) ? '有做法链接' : '去外面搜');
+  var al = q && d.also && d.name.indexOf(q.trim()) < 0 && d.also.filter(function (x) { return x.indexOf(q.trim()) >= 0; })[0];
+  return '<li><button class="dish-row" data-open="' + E(d.name) + '">' + artRow(d.name) + '<b>' + (q ? highlight(d.name, q) : E(d.name)) + (al ? '<i class="also">也叫' + E(al) + '</i>' : '') + '</b><small>' + side.join(' ') + '</small></button></li>';
+}
+/* 长列表分批渲染 */
+function renderList(box, items, q) {
+  var shown = 0;
+  box.innerHTML = '<ul class="dish-list"></ul><button class="more" hidden>再看 80 道</button>';
+  var ul = box.firstChild, more = box.lastChild;
+  function step() {
+    ul.insertAdjacentHTML('beforeend', items.slice(shown, shown + 80).map(function (d) { return dishRow(d, q); }).join(''));
+    shown += 80;
+    more.hidden = shown >= items.length;
+  }
+  more.onclick = step;
+  step();
+}
+
+/* ---------- 页面切换 ---------- */
+var NAV = [['Home', 'home', '搜索'], ['Pantry', 'fridge', '食材'], ['Browse', 'grid', '分类'], ['Fav', 'heart', '收藏'], ['Shop', 'cart', '清单']];
+var current = 'Home';
+function goPage(p) {
+  current = p;
+  document.querySelectorAll('.page').forEach(function (s) { s.classList.toggle('active', s.id === 'p' + p); });
+  document.querySelectorAll('.navin button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-p') === p); });
+  if (p === 'Pantry' && window.renderPantry) renderPantry();
+  if (p === 'Browse') renderBrowse();
+  if (p === 'Fav') renderFav();
+  if (p === 'Shop') renderShop();
+  if (p === 'Set') renderSettings();
+  if (p === 'Prac' && window.renderPractice) renderPractice();
+  if (p === 'Home') renderIdle();
+}
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(function () { t.hidden = true; }, 2600);
+}
+
+/* ---------- 首页 ---------- */
+function renderIdle() {
+  var saved = Object.keys(links).filter(function (n) { return links[n].length; }).slice(-8).reverse();
+  var html = updateCard() + webCard() + (window.homeTonight ? homeTonight() : '');
+  var clN = Object.keys(CL).filter(isCun).length;
+  html += '<div class="home-links">' + (window.homePantryCard ? homePantryCard() : '') + (window.homePracticeCard ? homePracticeCard() : '');
+  if (clN) html += '<button class="home-card" data-act="goCunlv">' + art('*cunlv') + '<b>村驴菜谱</b><span>' + clN + ' 道家常菜</span></button>';
+  html += '</div>';
+  if (recents.length) html += '<h2 class="block-title">最近搜过</h2><div class="chips">' + recents.map(function (n) { return '<button class="chip" data-open="' + E(n) + '">' + E(n) + '</button>'; }).join('') + '</div>';
+  if (saved.length) html += '<h2 class="block-title">存了链接的菜</h2><ul class="dish-list">' + saved.map(function (n) { return dishRow(byName[n] || addDish(n, -1, -1, true)); }).join('') + '</ul>';
+  else html += '<p class="tip">在抖音、小红书里点分享，选“存到好好吃饭”，做法就存到菜名下面了。</p>';
+  html += '<div class="head-row"><h2 class="block-title">今天看看这几道</h2><button class="swap" data-act="reroll">换一批</button></div><ul class="dish-list">' + picks().map(function (d) { return dishRow(d); }).join('') + '</ul>';
+  html += '<p class="count">菜名库共 ' + ALL.length + ' 道，搜不到的菜也能直接搜到各平台。</p>';
+  $('homeIdle').innerHTML = html;
+}
+/* 只挑有做法、能当一顿饭的菜 */
+var pickCache = null;
+function picks() {
+  if (pickCache) return pickCache;
+  var pool = ALL.filter(function (d) { return CL[d.name] && !/腌菜酱料|甜品饮品/.test(CL[d.name][0].cat); });
+  if (pool.length < 6) pool = ALL;
+  var out = [], seen = {};
+  while (out.length < 6 && pool.length) { var d = pool[Math.floor(Math.random() * pool.length)]; if (!seen[d.name]) { seen[d.name] = 1; out.push(d); } }
+  return (pickCache = out);
+}
+function onQuery() {
+  var q = $('q').value.trim();
+  $('qClear').hidden = !q;
+  $('homeIdle').hidden = !!q;
+  var box = $('homeResults'); box.hidden = !q;
+  if (!q) { renderIdle(); return; }
+  var res = searchDishes(q);
+  var exact = byName[q];
+  box.innerHTML = (exact ? '' : '<button class="search-all" data-open="' + E(q) + '">到各平台搜 <b>' + E(q) + '</b></button>') + '<p class="count">' + (res.length ? '找到 ' + res.length + ' 道' : '菜名库里没有这道菜，可以直接到各平台搜') + '</p><div id="resList"></div>';
+  if (res.length) renderList($('resList'), res, q);
+}
+
+/* ---------- 分类 ---------- */
+var INGR = [
+  ['猪肉', /猪|五花|排骨|肉丝|肉末|肉片|里脊|肘|腊肉|腊肠|叉烧|回锅|红烧肉|东坡|狮子头|肉丸|肉饼|培根|火腿/], ['牛肉', /牛/], ['羊肉', /羊/], ['鸡肉', /鸡(?!蛋)|宫保/], ['鸭鹅', /鸭(?!蛋)|鹅/],
+  ['鱼', /鱼(?!香)|鲈|鳕|鲫|鲤|鳜|鲳/], ['虾蟹', /虾|蟹|小龙/], ['贝类海鲜', /贝|蛤|蚝|蛏|鱿|章鱼|墨鱼|海参|鲍|海鲜|螺/], ['鸡蛋', /蛋(?!糕|挞|黄酥|卷)/], ['豆腐豆制品', /豆腐|腐竹|千张|豆皮|豆干|香干/],
+  ['土豆', /土豆|马铃薯|薯条|薯/], ['番茄', /番茄|西红柿/], ['茄子', /茄子|茄/], ['青菜', /青菜|白菜|菠菜|油菜|生菜|菜心|油麦|空心菜|芥蓝|娃娃菜|包菜/], ['瓜类', /瓜/], ['豆类', /豆角|四季豆|荷兰豆|毛豆|豌豆|扁豆|刀豆|绿豆|红豆|黄豆|黑豆/],
+  ['菌菇', /菇|蘑|木耳|银耳|菌/], ['根茎', /萝卜|藕|山药|芋|南瓜|红薯|笋/], ['米饭', /饭|粥|米/], ['面条', /面(?!包|筋|膜)|粉(?!蒸)|线/], ['饺子包子', /饺|包子|馄饨|云吞|烧麦|馒头|花卷|饼/], ['巧克力', /巧克力|可可/], ['水果', /苹果|香蕉|草莓|芒果|柠檬|橙|桃|梨|葡萄|蓝莓|椰/], ['奶制品', /奶|芝士|奶酪|酸奶|黄油/]
+];
+/* 成品照片：photos.js 里 菜名 → 文件名，没有照片的不占位 */
+function photo(name) { return (window.PHOTO && PHOTO[name]) || ''; }
+/* 照片合在几十个文件里（手机一个内容包最多收 100 个文件）：先放小图，显示得大的滚到眼前再换大图 */
+var phGot = {}, phWait = {};
+function phUri(b) { return 'data:image/webp;base64,' + b; }
+function phAdd(o) { for (var f in o) phGot[f] = o[f]; }
+function phImg(f, cls) { return '<img ' + (cls ? 'class="' + cls + '" ' : '') + 'data-ph="' + f + '" src="' + phUri((window.PHOTO_TH && PHOTO_TH[f]) || '') + '" alt="" decoding="async">'; }
+function phFull(f) {
+  if (phGot[f]) return Promise.resolve(phUri(phGot[f]));
+  var k = PHOTO_PK[f];
+  if (!phWait[k]) phWait[k] = new Promise(function (ok, no) {
+    var s = document.createElement('script'); s.src = 'ph' + (k < 10 ? '0' : '') + k + '.js';
+    s.onload = ok; s.onerror = function () { delete phWait[k]; no(new Error('照片包打不开')); }; document.head.appendChild(s);
+  });
+  return phWait[k].then(function () { return phUri(phGot[f]); });
+}
+function phWatch() {
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      io.unobserve(e.target);
+      if (e.boundingClientRect.width > 100) phFull(e.target.getAttribute('data-ph')).then(function (u) { e.target.src = u; }, function () {});
+    });
+  }, { rootMargin: '200px' });
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType !== 1) return; if (n.matches('img[data-ph]')) io.observe(n); n.querySelectorAll('img[data-ph]').forEach(function (i) { io.observe(i); }); }); });
+  }).observe(document.body, { childList: true, subtree: true });
+}
+phWatch();
+function art(name) { var p = photo(name); return p ? phImg(p, 'art') : ''; }
+/* 列表行的图：有做法但照片还没画的，放一个灰底小碗占位，左边才对得齐；只有菜名的照旧不占位 */
+function artRow(name) { return art(name) || (CL[name] ? '<span class="art no-ph">' + icon('bowl') + '</span>' : ''); }
+/* 菜页顶上的三格：用时、难度、份量 */
+function factsHTML(name) {
+  var r = CL[name] && CL[name][Math.min(clPick, CL[name].length - 1)]; if (!r) return '';
+  var m = clMeta(name).split(' · '), sv = (r.serves || '').replace(/^约/, '');
+  return '<dl class="facts">' + [['用时', m[0]], ['难度', m[1]], ['份量', sv && sv.length <= 8 ? sv : '']].filter(function (x) { return x[1]; }).map(function (x) { return '<div><dd>' + E(x[1]) + '</dd><dt>' + x[0] + '</dt></div>'; }).join('') + '</dl>';
+}
+/* 右侧两行：用时在上、难度在下 */
+function clSide(n) { var m = clMeta(n).split(' · '); return m[1] ? '<span class="tm2">' + m[0] + '<i>' + m[1] + '</i></span>' : ''; }
+function clMeta(n) { var r = typeof CUNLV !== 'undefined' && CUNLV[n] && CUNLV[n][0]; if (!r) return ''; var m = r.min, t = m >= 60 ? (Math.floor(m / 60) + '小时' + (m % 60 ? m % 60 + '分' : '')) : m + '分钟'; return (r.est ? '约' : '') + t + ' · ' + ['', '简单', '中等', '费工'][r.lv]; }
+var browse = { mode: 'type', pick: null, clBy: 'ingr', lv: 0, tm: 0, sort: '', nm: 0 };
+var CL_ING = INGR.slice(0, 21).concat([['其他', /./]]); // 村驴按食材分：看每道菜的主料（TAGS 竖线前），不匹配任何一组的进“其他”
+function isCun(n) { return !!CL[n] && CL[n].some(function (r) { return !r.by; }); } // 村驴自己的做法；带 by 的是别的来源（GPT 整理、其他博主），不算进村驴
+function clMain(d) { var t = (typeof TAGS !== 'undefined' && TAGS[d.name]) || ''; return t.split('|')[0].split(',').join(' '); }
+function clIngDishes(i) {
+  var out = ALL.filter(function (d) { return isCun(d.name); });
+  if (i === 99) return out;
+  return out.filter(function (d) {
+    var m = clMain(d);
+    if (i === CL_ING.length - 1) return !CL_ING.slice(0, -1).some(function (g) { return g[1].test(m); });
+    return CL_ING[i][1].test(m);
+  }).sort(function (a, b) { return CL[b.name][0].likes - CL[a.name][0].likes; });
+}
+function dishesOf(mode, i) {
+  if (mode === 'type') return ALL.filter(function (d) { return d.t === i; });
+  if (mode === 'cuisine') return ALL.filter(function (d) { return d.c === i; });
+  if (mode === 'cunlv' && i === 99) return clIngDishes(99);
+  if (mode === 'cunlv' && browse.clBy === 'ingr') return clIngDishes(i);
+  if (mode === 'cunlv') return ALL.filter(function (d) { return isCun(d.name) && CL[d.name][0].cat === CL_CATS[i]; }).sort(function (a, b) { return CL[b.name][0].likes - CL[a.name][0].likes; });
+  return ALL.filter(function (d) { return INGR[i][1].test(d.name) || (d.r && INGR[i][1].test(d.r.main || '')); });
+}
+function renderBrowse() {
+  var el = $('pBrowse');
+  if (browse.pick !== null) {
+    var label = browse.mode === 'type' ? TYPES[browse.pick] : browse.mode === 'cuisine' ? CUISINES[browse.pick] : browse.mode === 'cunlv' ? '村驴 · ' + (browse.pick === 99 ? '全部' : browse.clBy === 'ingr' ? CL_ING[browse.pick][0] : CL_CATS[browse.pick]) : INGR[browse.pick][0];
+    var items = dishesOf(browse.mode, browse.pick), bar = '', howN = '';
+    if (browse.mode !== 'cunlv') { items = howFirst(items); howN = '，前 ' + items.filter(hasHow).length + ' 道有做法'; if (!items.some(hasHow)) howN = '，都要去外面搜做法'; }
+    if (browse.mode === 'cunlv') {
+      var tot = items.length;
+      items = items.filter(function (d) { var r = CL[d.name][0]; return (!browse.lv || r.lv === browse.lv) && (!browse.tm || r.min <= browse.tm) && (!browse.nm || !madeN(d.name)); });
+      if (browse.sort === 'easy') items.sort(function (a, b) { return CL[a.name][0].lv - CL[b.name][0].lv || CL[a.name][0].min - CL[b.name][0].min; });
+      if (browse.sort === 'fast') items.sort(function (a, b) { return CL[a.name][0].min - CL[b.name][0].min; });
+      var bt = function (grp, arr, cur) { return arr.map(function (x) { return '<button data-act="clF" data-g="' + grp + '" data-v="' + x[0] + '" class="' + (String(cur) === String(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join(''); };
+      bar = '<div class="clbar"><div class="st-seg">' + bt('lv', [[1, '简单'], [2, '中等'], [3, '费工']], browse.lv) + '</div><div class="st-seg">' + bt('tm', [[30, '≤30分'], [60, '≤1小时']], browse.tm) + '</div><div class="st-seg">' + bt('sort', [['easy', '最简单'], ['fast', '最快']], browse.sort) + '</div><div class="st-seg">' + bt('nm', [[1, '没做过的']], browse.nm) + '</div></div>';
+      var cnt = (items.length === tot ? tot : items.length + ' / ' + tot);
+    }
+    el.innerHTML = '<div class="crumb"><button class="back" data-act="browseBack" aria-label="返回分类">‹</button><h2>' + E(label) + '</h2></div>' + bar + '<p class="count">' + (typeof cnt !== 'undefined' ? cnt : items.length) + ' 道' + howN + '</p><div id="browseList"></div>';
+    renderList($('browseList'), items);
+    el.scrollTop = 0;
+    return;
+  }
+  var names = browse.mode === 'type' ? TYPES : browse.mode === 'cuisine' ? CUISINES : browse.mode === 'cunlv' ? (browse.clBy === 'ingr' ? CL_ING.map(function (x) { return x[0]; }) : CL_CATS) : INGR.map(function (x) { return x[0]; });
+  var cells = (browse.mode === 'cunlv' ? [{ n: '全部村驴菜', i: 99, c: dishesOf('cunlv', 99).length }] : []).concat(names.map(function (n, i) { return { n: n, i: i, c: dishesOf(browse.mode, i).length }; })).filter(function (x) { return x.c; });
+  // 每格配一张这类菜的照片，同一页不重复
+  var seen = {};
+  function catArt(n, i) {
+    if (photo('*' + n)) return art('*' + n);
+    if (photo(CAT_PIC[n])) { seen[CAT_PIC[n]] = 1; return art(CAT_PIC[n]); }
+    var h = dishesOf(browse.mode, i).filter(function (d) { return photo(d.name) && !seen[d.name]; })[0];
+    if (!h) return ''; seen[h.name] = 1; return art(h.name);
+  }
+  var modes = [['type', '按类型'], ['cuisine', '按菜系'], ['ingr', '按食材']];
+  if (Object.keys(CL).length) modes.push(['cunlv', '村驴']);
+  el.innerHTML = '<h1 class="page-title">分类</h1><div class="seg">' + modes.map(function (m) { return '<button data-act="browseMode" data-m="' + m[0] + '" class="' + (browse.mode === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' + (browse.mode === 'cunlv' ? '<div class="seg sub">' + [['ingr', '按食材（家里有什么）'], ['cat', '按类型']].map(function (m) { return '<button data-act="clBy" data-m="' + m[0] + '" class="' + (browse.clBy === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' : '') + '<div class="cat-grid">' + cells.map(function (x) { return '<button data-act="browsePick" data-i="' + x.i + '">' + catArt(x.n, x.i) + '<b>' + E(x.n) + '</b><small>' + x.c + ' 道</small></button>'; }).join('') + '</div>';
+}
+
+/* ---------- 收藏 ---------- */
+function renderFav() {
+  var names = {};
+  Object.keys(links).forEach(function (n) { if (links[n].length) names[n] = 1; });
+  fav.forEach(function (n) { names[n] = 1; });
+  customDishes.forEach(function (n) { names[n] = 1; });
+  var list = Object.keys(names).map(function (n) { return byName[n] || addDish(n, -1, -1, true); });
+  list.sort(function (a, b) { return linkCount(b.name) - linkCount(a.name); });
+  $('pFav').innerHTML = '<h1 class="page-title">收藏</h1>' + (list.length ? '<div id="favList"></div>' : '<div class="empty"><b>还没有收藏</b>点菜名页右上角的“收藏”，或者存一个链接，菜就会出现在这里。</div>');
+  if (list.length) renderList($('favList'), list);
+  // 从抖音收藏的视频整理出来的做法（fav.json），上面已经列过的不重复
+  var dy = ALL.filter(function (d) { return CL[d.name] && CL[d.name].some(function (r) { return r.fav; }) && !names[d.name]; });
+  if (dy.length) {
+    dy.sort(function (a, b) { return favR(b).likes - favR(a).likes; });
+    $('pFav').insertAdjacentHTML('beforeend', '<h2 class="block-title">抖音收藏里的做法</h2><p class="count">' + dy.length + ' 道，照视频和图文整理的</p><div class="kind-bar" id="favKinds"></div><div id="favDy"></div>');
+    favDy = dy; drawFavDy();
+  }
+}
+/* 收藏里的做法按主料分；面饭和甜品酱料单独一类 */
+var favDy = [], favKind = '';
+var FAV_KINDS = [['pork', '猪肉'], ['chick', '鸡肉'], ['beef', '牛肉'], ['fish', '鱼虾'], ['meat', '羊鸭等'], ['veg', '素菜'], ['staple', '面和饭'], ['sweet', '甜品酱料']];
+function favR(d) { return CL[d.name].filter(function (r) { return r.fav; })[0]; }
+function favKindsOf(d) {
+  var t = TYPES[d.t];
+  if (/主食|面食|早餐/.test(t)) return ['staple'];
+  if (/甜品|烘焙|饮品|腌酱/.test(t)) return ['sweet'];
+  var k = window.pantryKinds ? pantryKinds(d.name) : [];
+  return k.length ? k : ['veg'];   // 主料是素的、只配了点火腿之类，也归素菜
+}
+function drawFavDy() {
+  var n = {}; favDy.forEach(function (d) { favKindsOf(d).forEach(function (k) { n[k] = (n[k] || 0) + 1; }); });
+  if (favKind && !n[favKind]) favKind = '';
+  var bar = $('favKinds'), x = bar.scrollLeft;
+  bar.innerHTML = [['', '全部']].concat(FAV_KINDS.filter(function (k) { return n[k[0]]; })).map(function (k) { return '<button class="chip ' + (favKind === k[0] ? 'on' : '') + '" data-act="favKind" data-k="' + k[0] + '">' + k[1] + (k[0] ? ' ' + n[k[0]] : '') + '</button>'; }).join('');
+  var on = bar.querySelector('.on'), br = bar.getBoundingClientRect(); bar.scrollLeft = x; var r = on.getBoundingClientRect();
+  if (r.right > br.right) bar.scrollLeft += r.right - br.right + 40; else if (r.left < br.left) bar.scrollLeft -= br.left - r.left + 40; // 选中的那格整个露出来
+  renderList($('favDy'), favDy.filter(function (d) { return !favKind || favKindsOf(d).indexOf(favKind) >= 0; }));
+}
+
+/* ---------- 详情 ---------- */
+var stack = [], curDish = null, curMod = '做法';
+function queryOf(name) { return curMod ? name + ' ' + curMod : name; }
+function openR(name) {
+  name = canon(String(name).trim());
+  if (!name) return;
+  curDish = name; curMod = LS.get('mod9', '做法'); clPick = 0; clDone = {}; clK = 1;
+  recents = [name].concat(recents.filter(function (x) { return x !== name; })).slice(0, 10);
+  LS.set('recents9', recents);
+  var w = $('sheetWrap'); var wasHidden = w.hidden; w.hidden = false;
+  w.classList.toggle('enter', wasHidden);
+  renderSheet(); w.scrollTop = 0;
+}
+function hostLabel(u) {
+  for (var i = 0; i < LINK_HOSTS.length; i++) if (LINK_HOSTS[i][0].test(u)) return LINK_HOSTS[i][1];
+  try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return '链接'; }
+}
+function renderSheet() {
+  var name = curDish, d = byName[name], r = byR[name], ls = links[name] || [], meta = [];
+  if (d && d.t >= 0) meta.push(TYPES[d.t]);
+  if (d && d.c >= 0) meta.push(CUISINES[d.c]);
+  if (d && d.also && d.name === name) meta.push('也叫' + d.also.join('、'));
+  var inLib = !!d;
+  var ph = photo(name);
+  var html = (ph ? '<div class="hero">' + phImg(ph, '') + '</div>' : '') + '<div class="sheet-top' + (ph ? ' on-ph' : '') + '"><button class="back" data-act="closeSheet" aria-label="返回">‹</button><button class="fav-btn ' + (fav.has(name) ? 'on' : '') + '" data-act="fav">' + icon('heart', fav.has(name)) + (fav.has(name) ? '已收藏' : '收藏') + '</button></div>';
+  html += '<div class="dish-hd"><div><h1 class="dish-name">' + E(name) + '</h1>' + (meta.length ? '<p class="dish-meta">' + E(meta.join('，')) + '</p>' : '') + '</div></div>' + factsHTML(name);
+  html += cunlvHTML(name);
+  html += madeRowHTML(name);
+  if (ph) html += '<p class="small ph-note">顶上的图是电脑画的成品示意，实际以做法为准。</p>';
+  html += '<div class="section-head"><h3>' + (CL[name] ? '再去搜搜别人的' : '去哪儿搜') + '</h3></div><div class="mods">' + MODS.map(function (m) { return '<button class="chip ' + (curMod === m ? 'on' : '') + '" data-act="mod" data-m="' + m + '">' + m + '</button>'; }).join('') + '<button class="chip ' + (!curMod ? 'on' : '') + '" data-act="mod" data-m="">只搜菜名</button></div>';
+  html += '<div class="plat-grid">' + platformsOn().map(function (p) { return '<button class="plat" data-plat="' + p.id + '"><i style="background:' + p.color + '">' + p.mark + '</i><span><b>' + E(p.name) + '</b><small>' + (p.note) + '</small></span></button>'; }).join('') + '</div><p class="hint">长按用网页打开。搜的是“' + E(queryOf(name)) + '”。</p>';
+  html += '<div class="section-head"><h3>我存的链接</h3></div>';
+  if (ls.length) html += ls.map(function (l, i) { return '<div class="link-row"><button class="link-open" data-link="' + i + '"><b>' + E(l.t || l.u) + '</b><small>' + E(l.p || hostLabel(l.u)) + '</small></button><button class="link-del" data-del="' + i + '" aria-label="删除这个链接">×</button></div>'; }).join('');
+  // 并进来的旧名字如果自带用料和做法链接，也列在这一页
+  var olds = (d && d.name === name && d.also || []).map(function (n) { return byR[n]; }).filter(Boolean);
+  [r].concat(olds).forEach(function (r) { if (r && r.source && /^https?:/.test(r.source)) html += '<div class="link-row"><button class="link-open" data-url="' + E(r.source) + '"><b>' + (r.name === name ? '' : E(r.name) + '：') + '之前核对过的做法</b><small>' + E(hostLabel(r.source)) + '</small></button></div>'; });
+  html += '<div class="btn-row"><button class="btn" data-act="addLink">粘贴链接存到这里</button></div>';
+  html += '<div class="btn-row"><button class="btn" data-act="toWeek">排进一周</button>' + (r && r.ingredients && r.ingredients.length ? '<button class="btn" data-act="toShop">用料加入清单</button>' : '') + (inLib ? '' : '<button class="btn" data-act="addCustom">加入我的菜名</button>') + (d && d.mine && customDishes.indexOf(name) >= 0 ? '<button class="btn" data-act="delCustom">从我的菜名移除</button>' : '') + '</div>';
+  html += window.pantrySheetHTML ? pantrySheetHTML(name, CL[name] && CL[name][clPick]) : '';
+  [r].concat(olds).forEach(function (r) { if (r && r.ingredients && r.ingredients.length) html += '<div class="section-head"><h3>' + (r.name === name ? '' : E(r.name) + '的') + '用料</h3><small>供买菜参考</small></div><ul class="ing">' + r.ingredients.map(function (i) { return '<li><span>' + E(i[0]) + '</span><span>' + E(i[1]) + '</span></li>'; }).join('') + '</ul>'; });
+  if (r && r.custom && r.steps && r.steps.length) html += '<div class="section-head"><h3>我写的步骤</h3></div><ol class="steps">' + r.steps.map(function (s) { return '<li>' + E(s) + '</li>'; }).join('') + '</ol>';
+  if (window.weekNutritionHTML) html += weekNutritionHTML(name);
+  $('sheet').innerHTML = html;
+}
+function ingList(rows, k, mark) {
+  return '<ul class="ing">' + rows.map(function (i) {
+    var st = mark && window.pantryHas ? pantryHas(i[0]) : '';
+    if (st === 'miss' && pantryOptional(i)) st = '';
+    return '<li' + (st === 'miss' || st === 'have' ? ' class="own-' + st + '"' : '') + '><span>' + (st === 'have' ? '<i class="own-mk">有</i>' : st === 'miss' ? '<i class="own-mk">缺</i>' : '') + E(i[0]) + '</span><span>' + E(k && k !== 1 ? clScale(i[1] || '适量', k) : (i[1] || '适量')) + '</span></li>';
+  }).join('') + '</ul>';
+}
+function clMissing(r) { return window.pantryHas ? r.ing.concat(r.sea).filter(function (i) { return !pantryOptional(i) && pantryHas(i[0]) === 'miss'; }) : []; }
+function cunlvHTML(name) {
+  var rs = CL[name];
+  if (!rs) return '';
+  var r = rs[Math.min(clPick, rs.length - 1)], h = '<div class="cl">';
+  h += '<div class="btn-row go"><button class="btn primary" data-act="clCook">开始做饭</button>' + (r.ing.length ? '<button class="btn" data-act="clShop">用料加入清单</button>' : '') + '</div>';
+  h += '<div class="section-head"><h3>' + E(r.by || '村驴') + '的做法</h3><small>' + E(r.date) + '</small></div>';
+  if (rs.length > 1) h += '<div class="mods">' + rs.map(function (x, i) { return '<button class="chip ' + (i === clPick ? 'on' : '') + '" data-act="clPick" data-i="' + i + '">' + (x.by ? E(x.by) + (rs.filter(function (y, j) { return j < i && y.by === x.by; }).length ? ' ' + (rs.filter(function (y, j) { return j < i && y.by === x.by; }).length + 1) : '') : '做法 ' + (i + 1)) + '</button>'; }).join('') + '</div>';
+  if (r.sum) h += '<p class="cl-sum">' + E(r.sum) + '</p>';
+  if (r.ing.length) h += '<div class="ing-h"><h4 class="cl-h">用料</h4>' + clKBar() + '</div>' + ingList(r.ing, clK, true);
+  if (r.sea.length) h += '<h4 class="cl-h">调料</h4>' + ingList(r.sea, clK, true);
+  h += '<h4 class="cl-h">步骤 <small>做完一步点一下划掉</small></h4><ol class="steps cl-steps">' + r.steps.map(function (s, i) { return '<li data-step="' + i + '" class="' + (clDone[i] ? 'done' : '') + '">' + E(s) + clTimes(s).map(function (t) { return ' <button class="tmb" data-act="tmStart" data-s="' + t.sec + '" data-n="' + E(name + ' 第' + (i + 1) + '步') + '">计时 ' + t.label + '</button>'; }).join('') + '</li>'; }).join('') + '</ol>';
+  if (r.tips.length) h += '<h4 class="cl-h">窍门</h4><ul class="cl-tips">' + r.tips.map(function (t) { return '<li>' + E(t) + '</li>'; }).join('') + '</ul>';
+  if (/^GPT/.test(r.by || '')) h += '<p class="hint">这份是 GPT 按常见做法写的，没有视频，也没人照着做过。咸淡和火候边做边调。</p>';
+  if (r.conf === '低') h += '<p class="hint">' + (r.pic ? '原图文写得简略，整理可能不全。' : '这条视频的语音转写比较乱，整理可能不全，最好对着原视频看。') + '</p>';
+  h += '<div class="btn-row">' + (r.url ? '<button class="btn" data-url="' + E(r.url) + '">' + (r.pic ? '看原图文' : '看原视频') + '</button>' : '') + (r.ing.length ? (clMissing(r).length ? '<button class="btn" data-act="clShopMiss">只把缺的 ' + clMissing(r).length + ' 样加入清单</button>' : '') : '') + '</div>';
+  return h + '</div>';
+}
+function closeSheet() { $('sheetWrap').hidden = true; curDish = null; refreshBehind(); }
+function refreshBehind() {
+  if (current === 'Fav') { // 两百多道的长列表，看完一道回来还停在原处
+    var pf = $('pFav'), y0 = pf.scrollTop, n0 = document.querySelectorAll('#favDy .dish-row').length; renderFav();
+    var mo = document.querySelector('#favDy .more'); while (mo && !mo.hidden && document.querySelectorAll('#favDy .dish-row').length < n0) mo.click();
+    pf.scrollTop = y0;
+  }
+  if (current === 'Home') { if ($('q').value.trim()) onQuery(); else renderIdle(); }
+  if (!madeChanged) return;
+  madeChanged = false;
+  var draw = current === 'Prac' ? window.renderPractice : current === 'Pantry' ? window.refreshPantryCook : current === 'Browse' && browse.pick !== null ? renderBrowse : null;
+  if (!draw) return;
+  var el = $('p' + current), y = el.scrollTop, count = el.querySelectorAll('.dish-row').length;
+  draw();
+  // 先恢复已展开的批次，否则滚动位置会被截到首批末尾。
+  var more = el.querySelector('.more');
+  while (more && !more.hidden && el.querySelectorAll('.dish-row').length < count) more.onclick();
+  el.scrollTop = y;
+}
+
+/* ---------- 存链接 ---------- */
+function parseShare(text) {
+  text = String(text || '');
+  var m = text.match(/https?:\/\/[^\s，。、！？）)】」"'<>一-龥]+/);
+  var url = m ? m[0].replace(/[.,;:!?]+$/, '') : '';
+  var title = url ? text.replace(m[0], ' ') : text;
+  // 抖音、小红书分享文字里的口令和引导语都不是标题
+  title = title
+    .replace(/^[\s\d.]+/, '')
+    .replace(/复制打开[^，,\s]{0,6}[，,]\s*看看【[^】]*】/g, ' ')
+    .replace(/复制(此|本条|这条)?(链接|信息|内容)?[，,]?\s*打开【?[^】\s]{0,8}】?\s*(App|APP)?\s*(查看精彩内容|直接观看视频)?[！!。]?/g, ' ')
+    .replace(/[^\s]*发布了一篇小红书笔记，快来看吧！?/g, ' ')
+    .replace(/[\u{1F300}-\u{1FAFF}]\s*\S{1,12}\s*[\u{1F300}-\u{1FAFF}]/gu, ' ')
+    .replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, ' ')
+    .replace(/【|】/g, ' ')
+    .replace(/\S*[a-zA-Z]:\/\s*\S*/g, ' ')
+    .replace(/\S+@\S+/g, ' ')
+    .replace(/\d+\/\d+/g, ' ')
+    .replace(/#\s*\S+/g, ' ')
+    .replace(/\s+/g, ' ').trim();
+  return { url: url, title: title.slice(0, 80), platform: url ? hostLabel(url) : '' };
+}
+function guessDish(text) {
+  var best = '';
+  ALL.forEach(function (d) { if (d.name.length > best.length && d.name.length >= 2 && text.indexOf(d.name) >= 0) best = d.name; });
+  Object.keys(ALIAS_OF).forEach(function (n) { if (n.length > best.length && text.indexOf(n) >= 0) best = n; });
+  return canon(best);
+}
+var linkDraft = null;
+function openLinkModal(shared, presetDish) {
+  var p = parseShare(shared);
+  linkDraft = { dish: presetDish || guessDish(p.title + ' ' + shared) || '', fromShare: !presetDish && !!shared };
+  $('modalBody').innerHTML = '<h3>存到哪道菜</h3>' +
+    '<label class="field">链接和文字<textarea id="lkRaw" rows="2">' + E(p.url) + '</textarea></label>' +
+    '<label class="field">标题<input id="lkTitle" value="' + E(p.title) + '" placeholder="给这个做法起个名字"></label>' +
+    '<label class="field">菜名<input id="lkDish" value="' + E(linkDraft.dish) + '" placeholder="搜菜名，没有的话直接写"></label>' +
+    '<div class="pick-list" id="lkPick"></div>' +
+    '<p class="small" id="lkErr"></p>' +
+    '<div class="btn-row"><button class="btn" data-act="modalClose">取消</button><button class="btn primary" data-act="lkSave">保存</button></div>';
+  showModal();
+  $('lkDish').oninput = pickRefresh;
+  $('lkRaw').oninput = function () { var x = parseShare($('lkRaw').value); if (x.url && !$('lkTitle').value) $('lkTitle').value = x.title; };
+  pickRefresh();
+}
+function pickRefresh() {
+  var q = $('lkDish').value.trim();
+  $('lkPick').innerHTML = q ? '<ul class="dish-list">' + searchDishes(q).slice(0, 12).map(function (d) { return '<li><button class="dish-row ' + (d.name === q ? 'on' : '') + '" data-pick="' + E(d.name) + '"><b>' + E(d.name) + '</b></button></li>'; }).join('') + '</ul>' : '';
+}
+function saveLink() {
+  var raw = $('lkRaw').value, parsed = parseShare(raw), dish = canon($('lkDish').value.trim());
+  if (!parsed.url) { $('lkErr').textContent = '没有找到链接，请粘贴以 http 开头的地址。'; return; }
+  if (!dish) { $('lkErr').textContent = '请写上菜名。'; $('lkDish').focus(); return; }
+  if (!byName[dish]) { customDishes.push(dish); LS.set('customDishes9', customDishes); addDish(dish, -1, -1, true); }
+  var list = links[dish] || (links[dish] = []);
+  if (list.some(function (l) { return l.u === parsed.url; })) { $('lkErr').textContent = '这个链接已经存在这道菜下面了。'; return; }
+  list.unshift({ u: parsed.url, t: $('lkTitle').value.trim() || parsed.title || parsed.platform + '上的做法', p: parsed.platform, at: Date.now() });
+  saveLinks();
+  var fromShare = linkDraft.fromShare;
+  closeModal();
+  toast('已存到「' + dish + '」');
+  if (curDish === dish) renderSheet();
+  refreshBehind();
+  if (fromShare && window.AndroidNav) setTimeout(function () { AndroidNav.back(); }, 900);
+}
+window.onShared = function (text) { openLinkModal(text); };
+
+/* ---------- 弹窗 ---------- */
+function showModal() { $('modal').hidden = false; }
+function closeModal() { $('modal').hidden = true; $('modalBody').innerHTML = ''; }
+function weekModal() {
+  var days = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+  $('modalBody').innerHTML = '<h3>排进哪一天</h3><div class="day-grid">' + days.map(function (d, i) { return '<span>' + d + '</span><button class="btn" data-week="' + i + ',0">午餐</button><button class="btn" data-week="' + i + ',1">晚餐</button>'; }).join('') + '</div><div class="btn-row"><button class="btn" data-act="modalClose">取消</button></div>';
+  showModal();
+}
+
+/* ---------- 清单 ---------- */
+var shopSeq = Date.now();
+function syncShop(save, migrate) {
+  var changed = false, done = new Set();
+  shop.forEach(function (g, gi) {
+    (g.items || []).forEach(function (it) {
+      if (!/^s\d+$/.test(it[2])) {
+        // 旧勾选只认组的位置，必须在插入或删除任何一组之前迁移。
+        if (it.length < 2) it[1] = '';
+        it.splice(2, 0, 's' + (++shopSeq));
+        changed = true;
+        if (migrate && shopDone.has(gi + '|' + g.name + '|' + it[0])) done.add(it[2]);
+      } else shopSeq = Math.max(shopSeq, +it[2].slice(1));
+      if (shopDone.has(it[2])) done.add(it[2]);
+    });
+  });
+  if (!save && !changed && done.size === shopDone.size) return;
+  shopDone = done;
+  LS.set('shop2', shop); LS.set('shopDone9', Array.from(shopDone));
+}
+syncShop(false, true);
+function saveShop() { syncShop(true); }
+var shopView = LS.get('shopView9', 'merge'), shopMergedKeys = [];
+var SHOP_ORDER = ['肉类', '海鲜', '蛋奶豆', '蔬菜', '菌菇', '主食', '水果干货', '烘焙饮品', '特色调料', '', '基础调料'];
+function mergeShop() { // 所有组的用料按规范名合并：同名同单位用量相加
+  var map = {}, order = [];
+  shop.forEach(function (g) {
+    (g.items || []).forEach(function (it) {
+      var c = window.pantryCanon ? pantryCanon(it[0]) : it[0], k = it[2];
+      var e = map[c] || (map[c] = { name: c, cat: window.pantryCat ? pantryCat(c) : '', keys: [], from: [], amts: [], vague: [] });
+      if (!map[c].keys.length) order.push(c);
+      e.keys.push(k);
+      var src = g.name.replace(/（缺的）$/, '');
+      if (src !== '我加的' && e.from.indexOf(src) < 0) e.from.push(src);
+      var p = window.clParseAmt ? clParseAmt(it[1]) : null;
+      if (p) { var a = e.amts.filter(function (x) { return x.unit === p.unit; })[0]; if (a) a.v += p.v; else e.amts.push({ v: p.v, unit: p.unit }); }
+      else if (String(it[1] || '').trim() && (window.clRange && clRange(it[1]) || e.vague.indexOf(String(it[1]).trim()) < 0)) e.vague.push(String(it[1]).trim());
+    });
+  });
+  return order.map(function (c) { return map[c]; });
+}
+function mergedAmt(e) {
+  var s = e.amts.map(function (a) { return clFmt(a.v) + a.unit; });
+  e.vague.forEach(function (v) { s.push(v); });
+  return s.join('＋');
+}
+function renderShopMerged() {
+  var list = mergeShop(), html = '', byCat = {};
+  shopMergedKeys = [];
+  list.forEach(function (e) { var c = SHOP_ORDER.indexOf(e.cat) >= 0 ? e.cat : ''; (byCat[c] = byCat[c] || []).push(e); });
+  SHOP_ORDER.forEach(function (c) {
+    if (!byCat[c]) return;
+    html += '<div class="shop-group"><header><h3>' + E(c || '其他') + '</h3><small class="shop-n">' + byCat[c].length + ' 样</small></header>' + byCat[c].map(function (e) {
+      var idx = shopMergedKeys.push(e.keys) - 1, done = e.keys.every(function (k) { return shopDone.has(k); });
+      return '<label class="shop-item ' + (done ? 'done' : '') + '"><input type="checkbox" data-shopmerge="' + idx + '"' + (done ? ' checked' : '') + '><span>' + E(e.name) + (e.from.length ? '<small class="shop-from">' + E(e.from.length > 3 ? e.from.slice(0, 3).join('、') + ' 等' + e.from.length + '道' : e.from.join('、')) + '</small>' : '') + '</span><em>' + E(mergedAmt(e)) + '</em></label>';
+    }).join('') + '</div>';
+  });
+  return html;
+}
+function renderShop() {
+  syncShop(false); // 一周计划直接写 shop2，画清单前补齐编号
+  var html = '<h1 class="page-title">买菜清单</h1><div class="add-row"><input id="shopInput" placeholder="加一样要买的"><button class="btn primary" data-act="shopAdd">加入</button></div>' +
+    (shopDone.size ? '<button class="btn bought" data-act="shopToPantry">买回来了：把勾选的 ' + (shopView === 'merge' ? mergeShop().filter(function (e) { return e.keys.some(function (k) { return shopDone.has(k); }); }).length : shopDone.size) + ' 样放进食材</button>' : '');
+  if (!shop.length) html += '<div class="empty"><b>清单是空的</b>在菜名页点“用料加入清单”，或者在上面直接写。</div>';
+  else html += '<div class="seg">' + [['merge', '合并'], ['dish', '按菜分']].map(function (x) { return '<button data-act="shopView" data-v="' + x[0] + '" class="' + (shopView === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  if (shopView === 'merge') html += renderShopMerged();
+  else shop.forEach(function (g, gi) {
+    html += '<div class="shop-group"><header><h3>' + E(g.name) + '</h3><button class="link-del" data-shopdel="' + gi + '" aria-label="删除这组">×</button></header>' + (g.items || []).map(function (it, ii) {
+      var key = it[2]; var done = shopDone.has(key);
+      return '<label class="shop-item ' + (done ? 'done' : '') + '"><input type="checkbox" data-shopitem="' + E(key) + '"' + (done ? ' checked' : '') + '><span>' + E(it[0]) + '</span><em>' + E(it[1]) + '</em></label>';
+    }).join('') + '</div>';
+  });
+  $('pShop').innerHTML = html;
+}
+
+/* ---------- 设置 ---------- */
+function renderSettings() {
+  var name = APP_VER, code = APP_CODE;
+  try { if (window.AndroidUpdate) { name = AndroidUpdate.versionName() || name; code = AndroidUpdate.versionCode() || code; } } catch (e) {}
+  var iconKey = 'Orange'; try { if (window.AndroidLauncher) iconKey = AndroidLauncher.current(); } catch (e) {}
+  $('pSet').innerHTML = '<div class="crumb"><button class="back" data-act="setBack" aria-label="返回">‹</button><h2>设置</h2></div>' +
+    '<div class="set-group"><h3>版本更新</h3><p class="small">当前版本 ' + E(name) + '（' + code + '）' + (webVer() ? '，内容版本 ' + E(fmtVer(webVer())) : '') + '。打开 App 会自动检查；菜谱和界面的小更新会自己下载，不用装安装包。</p><div class="btn-row"><button class="btn" data-act="checkUpdate">检查更新</button></div><div id="updateBox" class="small"></div></div>' +
+    (window.themeSettingsHTML ? themeSettingsHTML() : '') +
+    '<div class="set-group"><h3>搜索平台</h3><p class="small">“打开方式”选网页后，就不会再尝试打开 App。某个 App 跳过去没有搜索结果时可以改这里。</p>' +
+    PLATFORMS.map(function (p) {
+      var st = prefs.off.indexOf(p.id) >= 0 ? 'off' : (p.app && prefs.web.indexOf(p.id) < 0 ? 'app' : 'web');
+      return '<div class="set-row"><b>' + E(p.name) + '</b><select data-platset="' + p.id + '" aria-label="' + E(p.name) + '打开方式">' + (p.app ? '<option value="app"' + (st === 'app' ? ' selected' : '') + '>打开 App</option>' : '') + '<option value="web"' + (st === 'web' ? ' selected' : '') + '>' + (p.app ? '用网页' : '显示') + '</option><option value="off"' + (st === 'off' ? ' selected' : '') + '>不显示</option></select></div>';
+    }).join('') + '</div>' +
+    '<div class="set-group"><h3>数据备份</h3><p class="small">收藏、链接、清单和一周计划都存在这台手机上。换手机或卸载前先导出。</p><div class="btn-row"><button class="btn" data-act="backup">导出备份</button><button class="btn" data-act="restore">恢复备份</button></div><p class="small" id="backupStatus"></p></div>' +
+    '<div class="set-group"><h3>倒计时提醒</h3><p class="small">做饭时边听播客或音乐，选“只震动”就不会打断它。</p><div class="chips">' + [['vib', '只震动'], ['bell', '震动 + 铃声']].map(function (x) { return '<button class="chip ' + (LS.get('tmSnd9', 'vib') === x[0] ? 'on' : '') + '" data-act="tmSnd" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="set-group"><h3>桌面图标</h3><div class="chips">' + [['Orange', '橙色'], ['Green', '绿色'], ['Night', '夜色'], ['Frieren', '芙莉莲']].map(function (x) { return '<button class="chip ' + (iconKey === x[0] ? 'on' : '') + '" data-iconkey="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="set-group"><h3>菜名和字体来源</h3><p class="small">共 ' + ALL.length + ' 道菜名，来自旧版菜谱、HowToCook（Unlicense）、清华 THUOCL 饮食词库（MIT）和人工补充。一周计划的营养是按用料估算的参考值。字体为霞鹜文楷（SIL OFL 1.1）。</p></div>';
+}
+var FEED_URL = 'https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/haohaochifan-update.json';
+/* 更新：每次打开 App 自动查一次（12 小时内不重复），有新版就在首页顶上提示；设置页也能手动查。
+   结果存 upd9；是否更新以“当前安装的版本号”现算，装好新版后提示自己消失。 */
+var updSilent = false;
+function curCode() { try { return window.AndroidUpdate ? AndroidUpdate.versionCode() : APP_CODE; } catch (e) { return APP_CODE; } }
+function renderUpdateBox(box, app, newer) {
+  if (!newer) { box.innerHTML = '<p class="update-ok">已是最新版本。</p>'; return; }
+  box.innerHTML = '<p>新版本 ' + E(app.versionName) + '：' + E(app.notes || '') + '</p><button class="btn primary" id="doInstall">下载并安装</button>';
+  $('doInstall').onclick = function () {
+    box.insertAdjacentHTML('beforeend', '<p>正在下载，下载完会弹出系统的安装界面。第一次要在系统里允许“安装未知应用”。</p>');
+    if (window.AndroidUpdate) AndroidUpdate.install(app.apkUrl, app.sha256 || ''); else openUrl(app.apkUrl);
+  };
+}
+function updateCard() {
+  var u = LS.get('upd9', null);
+  if (!u || !u.app || (+u.app.versionCode || 0) <= curCode()) return '';
+  return '<button class="home-card update" data-act="goUpdate"><b>有新版本 ' + E(u.app.versionName) + '</b><span>' + E(u.app.notes || '点这里更新') + '</span></button>';
+}
+function autoCheckUpdate() {
+  if (!window.AndroidUpdate) return;
+  var u = LS.get('upd9', null);
+  // 有内容热更新（9.3 起）时每次打开都查一次，更新源只有 1KB；没有就 12 小时查一次
+  if (!window.AndroidWeb && u && Date.now() - u.at < 12 * 36e5) return;
+  updSilent = true; try { AndroidUpdate.check(FEED_URL + '?t=' + Date.now()); } catch (e) { updSilent = false; }
+}
+window.onAppUpdateInfo = function (text) {
+  var silent = updSilent; updSilent = false;
+  var feed = null, app = null; try { feed = JSON.parse(text); app = feed.app; } catch (e) {}
+  if (!syncWeb(feed && feed.web2)) checkWeb(feed && feed.web);
+  var box = $('updateBox');
+  if (!app || !app.versionCode || !app.apkUrl) { if (box && !silent) box.innerHTML = '<p class="update-warn">更新信息格式不对。</p>'; return; }
+  var newer = (+app.versionCode || 0) > curCode();
+  LS.set('upd9', { at: Date.now(), app: newer ? app : null });
+  if (box) renderUpdateBox(box, app, newer);
+  if (silent && newer && current === 'Home' && $('sheetWrap').hidden && !$('q').value.trim()) renderIdle();
+};
+/* 内容热更新：界面和菜谱数据（网页文件）不用装包就能换。安卓端下载、校验、解压，好了回调 onWebReady。 */
+function webVer() { try { return window.AndroidWeb ? +AndroidWeb.version() : 0; } catch (e) { return 0; } }
+function fmtVer(v) { v = String(v); return v.length >= 12 ? v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12) : v; }
+/* 9.6 起按文件清单更新，只下变了的文件；老版本的 App 没有 sync，仍走下面的整包 */
+function syncWeb(w) {
+  if (!window.AndroidWeb || typeof AndroidWeb.sync !== 'function' || !w || !w.list || !w.sha256 || !w.files) return false;
+  if ((+w.version || 0) <= webVer() || (+w.minApp || 0) > curCode()) return false;
+  LS.set('webNote9', w.notes || '');
+  AndroidWeb.sync(w.list, w.sha256, w.files, String(w.version));
+  return true;
+}
+window.onWebProgress = function (d, t) { var b = $('updateBox'); if (!b) return; var p = $('webProg'); if (!p) { b.insertAdjacentHTML('beforeend', '<p id="webProg"></p>'); p = $('webProg'); } p.textContent = '正在下载新内容 ' + (d / 1048576).toFixed(1) + ' / ' + (t / 1048576).toFixed(1) + ' MB'; };
+function checkWeb(w) {
+  if (!window.AndroidWeb || !w || !w.url || !w.sha256) return;
+  if ((+w.version || 0) <= webVer() || (+w.minApp || 0) > curCode()) return;
+  LS.set('webNote9', w.notes || '');
+  AndroidWeb.fetch(w.url, w.sha256, String(w.version));
+}
+var webReady = null;
+window.onWebReady = function (v) {
+  webReady = v;
+  if (current === 'Home' && $('sheetWrap').hidden && !$('q').value.trim()) renderIdle();
+  var b = $('updateBox'); if (b) b.innerHTML = '<p>新内容已下载好。</p><button class="btn primary" data-act="webApply">刷新用上</button>';
+};
+window.onWebError = function (m) { var b = $('updateBox'); if (b && !updSilent) b.insertAdjacentHTML('beforeend', '<p class="update-warn">内容更新失败：' + E(m) + '</p>'); };
+function webCard() {
+  if (!webReady) return '';
+  return '<button class="home-card update" data-act="webApply"><b>内容更新好了，点这里刷新</b><span>' + E(LS.get('webNote9', '') || '不用装安装包，收藏和清单都还在') + '</span></button>';
+}
+window.onAppUpdateError = function (m) {
+  var silent = updSilent; updSilent = false; if (silent) return; // 自动检查失败不打扰
+  var b = $('updateBox'); if (b) b.innerHTML = '<p class="update-warn">检查更新失败：' + E(m) + '。检查网络后再试。</p>';
+};
+window.onLauncherChanged = function (ok) { toast(ok ? '桌面图标已更换' : '更换失败'); renderSettings(); };
+
+/* ---------- 备份 ---------- */
+var BACKUP_KEYS = ['fav2', 'shop2', 'cooked2', 'customRecipes3', 'customIngredients3', 'weekPlan87', 'links9', 'customDishes9', 'recents9', 'prefs9', 'made9', 'tmSnd9', 'pr9', 'shopDone9', 'pantry9', 'tagfix9', 'vocabx9'];
+function doBackup() {
+  var o = { version: 9 };
+  BACKUP_KEYS.forEach(function (k) { o[k] = LS.get(k, null); });
+  var s = JSON.stringify(o);
+  if (window.AndroidBackup) AndroidBackup.save(s);
+  else { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'application/json' })); a.download = '好好吃饭备份.json'; a.click(); }
+}
+window.onBackupText = function (text) {
+  var st = $('backupStatus');
+  try {
+    var b = JSON.parse(text), map = null;
+    if (b.version === 9) { map = {}; BACKUP_KEYS.forEach(function (k) { if (Object.prototype.hasOwnProperty.call(b, k)) map[k] = b[k]; }); }
+    else if (b.version === 3 && Array.isArray(b.fav) && Array.isArray(b.shop)) map = { fav2: b.fav, shop2: b.shop, cooked2: b.cooked || [], customRecipes3: b.customRecipes || [], customIngredients3: b.customIngredients || [] };
+    if (!map) throw new Error();
+    $('modalBody').innerHTML = '<h3>恢复备份</h3><p>会替换当前的收藏、链接和清单。</p><div class="btn-row"><button class="btn" data-act="modalClose">取消</button><button class="btn primary" id="rsOk">恢复</button></div>';
+    showModal();
+    $('rsOk').onclick = function () { Object.keys(map).forEach(function (k) { if (map[k] === null) localStorage.removeItem(k); else LS.set(k, map[k]); }); location.reload(); };
+  } catch (e) { if (st) st.textContent = '这个文件不是好好吃饭的备份，没有改动现有数据。'; }
+};
+
+/* ---------- 事件 ---------- */
+var pressTimer = null, longFired = false;
+function bindPress() {
+  document.addEventListener('touchstart', function (e) {
+    var p = e.target.closest && e.target.closest('[data-plat]');
+    longFired = false;
+    if (!p) return;
+    pressTimer = setTimeout(function () { longFired = true; openPlatform(p.getAttribute('data-plat'), queryOf(curDish), true); }, 550);
+  }, { passive: true });
+  ['touchend', 'touchmove', 'touchcancel'].forEach(function (ev) { document.addEventListener(ev, function () { clearTimeout(pressTimer); }, { passive: true }); });
+  document.addEventListener('contextmenu', function (e) {
+    var p = e.target.closest && e.target.closest('[data-plat]');
+    if (!p) return;
+    e.preventDefault();
+    if (!('ontouchstart' in window)) { longFired = true; openPlatform(p.getAttribute('data-plat'), queryOf(curDish), true); }
+  });
+}
+var ACTS = {
+  settings: function () { goPage('Set'); },
+  tmSnd: function (el) { LS.set('tmSnd9', el.getAttribute('data-v')); renderSettings(); },
+  setBack: function () { goPage('Home'); },
+  reroll: function () { pickCache = null; renderIdle(); },
+  closeSheet: closeSheet,
+  fav: function () { if (fav.has(curDish)) fav.delete(curDish); else fav.add(curDish); LS.set('fav2', Array.from(fav)); renderSheet(); },
+  mod: function (el) { curMod = el.getAttribute('data-m'); LS.set('mod9', curMod); renderSheet(); },
+  addLink: function () {
+    var c = ''; try { if (window.AndroidNav) c = AndroidNav.clip(); } catch (e) {}
+    openLinkModal(/https?:\/\//.test(c) ? c : '', curDish);
+  },
+  toWeek: weekModal,
+  madeOpen: function () { openMade(curDish); },
+  madeSave: function () {
+    var n = ($('madeNote').value || '').trim();
+    var mk = madeKey(curDish); (made[mk] = made[mk] || []).push({ d: todayStr(), n: n });
+    saveMade(); closeModal(); toast('记下了，这是第 ' + made[mk].length + ' 次'); if (!$('sheetWrap').hidden) renderSheet();
+  },
+  madeDel: function (el) {
+    var a = made[madeKey(curDish)] || []; a.splice(+el.getAttribute('data-i'), 1);
+    if (!a.length) delete made[madeKey(curDish)];
+    saveMade(); openMade(curDish); if (!$('sheetWrap').hidden) renderSheet();
+  },
+  clCook: function () { clCookOpen(curDish); },
+  clK: function (el) { clK = +el.getAttribute('data-k'); renderSheet(); },
+  favKind: function (el) { favKind = el.getAttribute('data-k'); drawFavDy(); },
+  clPick: function (el) { clPick = +el.getAttribute('data-i'); clDone = {}; renderSheet(); },
+  clShop: function () { var r = CL[curDish][clPick]; shop.push({ name: curDish, mult: 1, items: r.ing.map(function (i) { return [i[0], clScale(i[1] || '', clK)]; }) }); saveShop(); toast('用料已加入清单'); },
+  clShopMiss: function () { var r = CL[curDish][clPick], miss = clMissing(r); shop.push({ name: curDish + '（缺的）', mult: 1, items: miss.map(function (i) { return [i[0], clScale(i[1] || '', clK)]; }) }); saveShop(); toast('缺的 ' + miss.length + ' 样已加入清单'); },
+  goCunlv: function () { browse.mode = 'cunlv'; browse.pick = null; goPage('Browse'); },
+  toShop: function () { var r = byR[curDish]; shop.push({ name: curDish, mult: 1, items: r.ingredients.map(function (i) { return [i[0], i[1]]; }) }); saveShop(); toast('用料已加入清单'); },
+  addCustom: function () { customDishes.push(curDish); LS.set('customDishes9', customDishes); addDish(curDish, -1, -1, true); pantryDishChanged(curDish); renderSheet(); toast('已加入我的菜名'); },
+  delCustom: function () { customDishes = customDishes.filter(function (n) { return n !== curDish; }); LS.set('customDishes9', customDishes); ALL = ALL.filter(function (d) { return d.name !== curDish; }); delete byName[curDish]; pantryDishChanged(curDish); renderSheet(); toast('已从我的菜名移除'); },
+  modalClose: closeModal,
+  lkSave: saveLink,
+  browseMode: function (el) { browse.mode = el.getAttribute('data-m'); browse.pick = null; renderBrowse(); },
+  browsePick: function (el) { browse.pick = +el.getAttribute('data-i'); renderBrowse(); },
+  clF: function (el) { var g = el.getAttribute('data-g'), v = el.getAttribute('data-v'); if (g !== 'sort') v = +v; browse[g] = browse[g] === v ? (g === 'sort' ? '' : 0) : v; renderBrowse(); },
+  clBy: function (el) { browse.clBy = el.getAttribute('data-m'); browse.pick = null; renderBrowse(); },
+  browseBack: function () { browse.pick = null; renderBrowse(); },
+  shopView: function (el) { shopView = el.getAttribute('data-v'); LS.set('shopView9', shopView); renderShop(); },
+  shopAdd: function () { var i = $('shopInput'), v = i.value.trim(); if (!v) return; var g = shop.filter(function (x) { return x.name === '我加的'; })[0]; if (!g) { g = { name: '我加的', mult: 1, items: [] }; shop.unshift(g); } g.items.push([v, '']); saveShop(); renderShop(); },
+  backup: doBackup,
+  restore: function () { if (window.AndroidBackup) AndroidBackup.load(); else { var f = document.createElement('input'); f.type = 'file'; f.onchange = function () { var rd = new FileReader(); rd.onload = function () { window.onBackupText(rd.result); }; rd.readAsText(f.files[0]); }; f.click(); } },
+  webApply: function () { if (window.AndroidWeb) AndroidWeb.apply(); },
+  goUpdate: function () {
+    goPage('Set'); var u = LS.get('upd9', null), box = $('updateBox');
+    if (u && u.app && box) { renderUpdateBox(box, u.app, true); box.scrollIntoView(); }
+  },
+  checkUpdate: function () { updSilent = false; $('updateBox').textContent = '正在检查…'; if (window.AndroidUpdate) AndroidUpdate.check(FEED_URL + '?t=' + Date.now()); else fetch(FEED_URL, { cache: 'no-store' }).then(function (r) { return r.text(); }).then(window.onAppUpdateInfo).catch(function (e) { window.onAppUpdateError(e.message); }); }
+};
+function onClick(e) {
+  var t = e.target, el;
+  if ((el = t.closest('[data-plat]'))) { if (!longFired) openPlatform(el.getAttribute('data-plat'), queryOf(curDish)); longFired = false; return; }
+  if ((el = t.closest('[data-pick]'))) { $('lkDish').value = el.getAttribute('data-pick'); pickRefresh(); return; }
+  if ((el = t.closest('[data-link]'))) { openUrl(links[curDish][+el.getAttribute('data-link')].u); return; }
+  if ((el = t.closest('[data-del]'))) {
+    var i = +el.getAttribute('data-del'), gone = links[curDish].splice(i, 1)[0];
+    if (!links[curDish].length) delete links[curDish];
+    saveLinks(); renderSheet(); toast('已删除：' + (gone.t || gone.u).slice(0, 18));
+    return;
+  }
+  if ((el = t.closest('[data-step]')) && !t.closest('[data-act]')) { var si = +el.getAttribute('data-step'); clDone[si] = !clDone[si]; el.classList.toggle('done', !!clDone[si]); return; }
+  if ((el = t.closest('[data-url]'))) { openUrl(el.getAttribute('data-url')); return; }
+  if ((el = t.closest('[data-week]'))) {
+    var v = el.getAttribute('data-week').split(',');
+    if (window.weekAddDish && window.weekAddDish(+v[0], +v[1], curDish)) toast('已排进一周'); else toast('一周计划还没准备好');
+    closeModal(); return;
+  }
+  if ((el = t.closest('[data-shopdel]'))) { shop.splice(+el.getAttribute('data-shopdel'), 1); saveShop(); renderShop(); return; }
+  if ((el = t.closest('[data-iconkey]'))) { if (window.AndroidLauncher) AndroidLauncher.choose(el.getAttribute('data-iconkey')); return; }
+  if ((el = t.closest('[data-open]'))) { openR(el.getAttribute('data-open')); return; }
+  if ((el = t.closest('[data-act]'))) { var f = ACTS[el.getAttribute('data-act')]; if (f) f(el); return; }
+  if (t.id === 'qClear') { $('q').value = ''; onQuery(); $('q').focus(); return; }
+  if (t.id === 'modal') closeModal();
+}
+function onChange(e) {
+  var t = e.target, id;
+  if ((id = t.getAttribute('data-platset'))) {
+    prefs.off = prefs.off.filter(function (x) { return x !== id; }); prefs.web = prefs.web.filter(function (x) { return x !== id; });
+    if (t.value === 'off') prefs.off.push(id);
+    if (t.value === 'web') prefs.web.push(id);
+    LS.set('prefs9', prefs);
+  }
+  if ((id = t.getAttribute('data-shopmerge')) !== null && t.type === 'checkbox') { (shopMergedKeys[+id] || []).forEach(function (k) { if (t.checked) shopDone.add(k); else shopDone.delete(k); }); saveShop(); renderShop(); return; }
+  if ((id = t.getAttribute('data-shopitem'))) { if (t.checked) shopDone.add(id); else shopDone.delete(id); saveShop(); renderShop(); }
+}
+window.appBack = function () {
+  if (!$('modal').hidden) { closeModal(); return true; }
+  if ($('cookMode') && !$('cookMode').hidden) { ACTS.ckClose(); return true; }
+  if (!$('sheetWrap').hidden) { closeSheet(); return true; }
+  if (current === 'Set') { goPage('Home'); return true; }
+  if (current === 'Browse' && browse.pick !== null) { browse.pick = null; renderBrowse(); return true; }
+  if (current === 'Home' && $('q').value) { $('q').value = ''; onQuery(); return true; }
+  if (current !== 'Home') { goPage('Home'); return true; }
+  return false;
+};
+function setAppearance() {
+  try {
+    var dark = window.themeDark ? themeDark() : matchMedia('(prefers-color-scheme:dark)').matches;
+    if (window.AndroidBackup) AndroidBackup.appearance(getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(), dark);
+  } catch (e) {}
+}
+
+/* plan.js 加载前要有导航和分页 */
+document.querySelector('.navin').innerHTML = NAV.map(function (n) { return '<button data-p="' + n[0] + '">' + icon(n[1]) + '<span>' + n[2] + '</span></button>'; }).join('');
+document.querySelectorAll('.navin button').forEach(function (b) { b.onclick = function () { closeSheet(); goPage(b.getAttribute('data-p')); }; });
+rebuildDishes();
+
+function appInit() {
+  // plan.js 把“一周”按钮加在最后，挪到清单前面
+  var nav = document.querySelector('.navin'), wk = nav.querySelector('[data-p="Week"]'), sh = nav.querySelector('[data-p="Shop"]');
+  if (wk && sh) { wk.innerHTML = icon('sun') + '<span>一周</span>'; nav.insertBefore(wk, sh); }
+  document.querySelector('[data-act="settings"]').innerHTML = icon('gear') + '<span>设置</span>';
+  document.addEventListener('click', onClick);
+  document.addEventListener('change', onChange);
+  bindPress();
+  $('q').addEventListener('input', onQuery);
+  $('q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { var q = $('q').value.trim(); if (q) { openR(q); $('q').blur(); } } });
+  setAppearance();
+  try { matchMedia('(prefers-color-scheme:dark)').addEventListener('change', setAppearance); } catch (e) {}
+  goPage('Home');
+  autoCheckUpdate();
+}
