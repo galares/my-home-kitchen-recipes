@@ -17,11 +17,11 @@
   "notes": "菜谱内容包，可在 App「指南 → 在线更新」里检查。"
  },
  "web": {
-  "version": 202612232025,
+  "version": 202612232036,
   "minApp": 24,
-  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612232025.zip",
-  "sha256": "eb2427f6afab9eb3db5b36c42888d25479b429c46f714e9484b7c14f66f2efb6",
-  "size": 25105559,
-  "notes": "新增 223 道抖音收藏里的菜谱，收藏页可以按猪肉、鸡肉、牛肉等分类看"
+  "url": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web/haochi-web-202612232036.zip",
+  "sha256": "e06fdf2ba17ebc0cb81905d774c7ca67bf0a480d26246b15aa3f5de8ae2dcd3e",
+  "size": 29431481,
+  "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  }
 }
