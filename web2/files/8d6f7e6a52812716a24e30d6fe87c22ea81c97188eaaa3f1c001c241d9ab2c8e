@@ -447,3 +447,68 @@ h1,h2,h3,.block-title,.section h4,.empty b,h4.sub,.search-all b,.cl-h{font-famil
 /* 照片还没画的菜 */
 .art.no-ph{display:grid;place-items:center;color:var(--muted)}
 .art.no-ph svg{width:26px;height:26px;opacity:.55}
+
+/* —— 2026-12-25 收拾小毛病 —— */
+/* 食材找菜：右边写“差几样” */
+.pct{min-width:52px;white-space:nowrap}
+/* 菜页：外面的搜索入口缩小；有做法的菜收在最后一行里 */
+.plat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.plat{min-height:46px;padding:6px 10px;gap:8px;border-radius:10px}
+.plat i{width:26px;height:26px;font-size:var(--f1)}
+.plat b{font-size:var(--f2);font-weight:500;white-space:nowrap}
+.more-search{margin-top:24px;border-top:1px solid var(--line)}
+.more-search summary{display:flex;align-items:center;min-height:52px;font-size:var(--f3);font-weight:600;cursor:pointer;list-style:none}
+.more-search summary::-webkit-details-marker{display:none}
+.more-search summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px)}
+.more-search[open] summary::after{transform:rotate(-135deg) translateY(-3px)}
+.more-search .mods{margin-top:2px}
+.ahead{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--fill);font-size:var(--f2);line-height:1.6}
+.ahead b{display:block;color:var(--tomato);font-weight:600}
+.cl-intro{margin:0 0 14px;line-height:1.6}
+/* 提示条、计时条：位置由 placeFloat 按当前页面定；给被盖住的内容留出地方 */
+.toast{bottom:76px}
+.tmbar{bottom:70px}
+.tmbar .tm button{flex:none;white-space:nowrap}
+.sheet::after,.ck-main::after{content:"";display:block;height:var(--tmh,0px)}
+.tmbar[hidden]{display:none}
+.tmbar .tm b{min-width:4em}
+.tmbar .tm button{padding:0 10px}
+
+/* —— 12-25 下半批 —— */
+.toast button{pointer-events:auto;margin-left:12px;padding:4px 2px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.last-note{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--rim-soft);font-size:var(--f3);line-height:1.5}
+.last-note b{display:block;font-size:var(--f1);font-weight:600;color:var(--accent)}
+.last-note small{margin-left:8px;color:var(--muted);font-size:var(--f1)}
+.prot{margin:10px 0 0}
+.ing-act button{min-height:44px;color:var(--accent);font-size:var(--f2)}
+.ck-use{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 0;font-size:var(--f4);line-height:1.5;color:var(--muted)}
+.ck-use b{color:var(--text);font-weight:600}
+.resume{display:flex;align-items:center;margin:14px 0 0;border-radius:12px;background:var(--rim);color:var(--on-accent)}
+.resume button:first-child{flex:1;min-width:0;padding:12px 14px;text-align:left}
+.resume b{display:block;font-size:var(--f3);font-weight:600}.resume span{font-size:var(--f2);opacity:.9}
+.resume .link-del{color:inherit}
+.left-list{list-style:none;margin:0;padding:0}
+.left-list li{display:flex;align-items:center;gap:8px;min-height:60px}
+.left-list li>span{flex:1;min-width:0}.left-list b{display:block;font-size:var(--f3);font-weight:600;line-height:1.35}
+.left-list small{font-size:var(--f1);color:var(--muted)}.left-list small.warn{color:var(--tomato)}
+.left-list .btn{flex:none;padding:6px 10px;font-size:var(--f2)}
+.bk-tip{margin:18px 0 0;padding:12px 14px;border-radius:12px;background:var(--fill)}.bk-tip p{margin:0;font-size:var(--f2);line-height:1.55}
+.bk-tip .btn{background:var(--card)}
+.often{display:flex;gap:10px;margin:-6px 0 14px}.often>span{flex:none;line-height:38px;font-size:var(--f2);color:var(--muted)}
+.shop-tools{display:flex;justify-content:flex-end;gap:18px;margin:-6px 0 4px}.shop-tools button{min-height:44px;color:var(--accent);font-size:var(--f2)}
+.shop-de{display:block;font-size:var(--f1);line-height:1.4;color:var(--muted)}
+.shop-de i{font-style:normal;color:var(--tomato);margin-left:8px}.shop-de i:first-child{margin-left:0}
+.shop-item .link-del{margin-right:-10px;opacity:.6}
+.m-sub.note{white-space:normal}
+.m-main b .also{margin:0}
+.dish-row b .also{font-style:normal}
+.st-sel{flex:none;min-height:40px;padding:0 8px;border:0;border-radius:10px;background:var(--fill);font-size:var(--f2);color:var(--text)}
+.st-sel.soon{color:var(--tomato);font-weight:600}.st-sel.new{color:var(--accent);font-weight:600}
+.set-fold summary{display:flex;align-items:center;min-height:52px;font-size:var(--f4);font-weight:700;cursor:pointer;list-style:none}
+.set-fold summary::-webkit-details-marker{display:none}
+.set-fold summary small{margin-left:10px;font-size:var(--f2);font-weight:400;color:var(--muted)}
+.set-fold summary::after{content:"";margin-left:auto;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translateY(-3px)}
+.set-fold[open] summary::after{transform:rotate(-135deg) translateY(-3px)}
+#themeGroup .set-fold{margin-top:8px}
+@media (max-width:400px){.seg#favTabs button{font-size:var(--f2)}}
+.set-group p.small+.chips,.wk-line+.chips,.wk-line+*{margin-top:10px}

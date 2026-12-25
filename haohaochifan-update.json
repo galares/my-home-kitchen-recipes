@@ -2,13 +2,13 @@
  "schemaVersion": 1,
  "publishedAt": "2026-12-25",
  "app": {
-  "versionName": "9.6",
-  "versionCode": 27,
-  "apkUrl": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/apk/haohaochifan-9.6.apk",
+  "versionName": "9.7",
+  "versionCode": 28,
+  "apkUrl": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/apk/haohaochifan-9.7.apk",
   "manualUrl": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/apk/latest.apk",
-  "sha256": "6a1d3f1fbcf16965b176812b185ce030611fdbbfe26ee665f6d66fc7f4d1555f",
-  "size": 29468245,
-  "notes": "以后更新只下载有变化的部分，也不会再提示文件过多。直接覆盖安装，不要先卸载，收藏和清单都会保留"
+  "sha256": "be494980970e6f8536c6bb728c1207f4b210d775c5f810cf1bc66f2329f29879",
+  "size": 29496977,
+  "notes": "计时锁屏也会提醒；做饭每步写着用多少料，中途退出能接着做；清单带德语名、能撤销、能发给别人；食材一句话记几样；剩菜和做过的菜有记录；菜谱改正 111 处"
  },
  "recipes": {
   "version": 1,
@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612250835,
+  "version": 202612250924,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612250835.txt",
-  "sha256": "275be55f341fdfcb7314229bfdba27912eb4fbcb02343e37f035723fd6a69eab",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612250924.txt",
+  "sha256": "250a5172466632ed54df955cbf66e66fb963893051036cb259181ae78ddfe742",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 40878593,
-  "notes": "界面小改：食材页写差几样，一周页分两种排法，菜页搜索收起，计时到点可以再等"
+  "size": 40925384,
+  "notes": "计时锁屏也会提醒；做饭每步写着用多少料，中途退出能接着做；清单带德语名、能撤销、能发给别人；食材一句话记几样；剩菜和做过的菜有记录；菜谱改正 111 处"
  }
 }

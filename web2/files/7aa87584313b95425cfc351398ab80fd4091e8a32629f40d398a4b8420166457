@@ -20,11 +20,13 @@
       state.settings = Object.assign({}, DEF, raw.settings || {});
       state.plan = raw.plan || null;
       state.seed = +raw.seed || 87;
+      state.alt = raw.alt || null; state.at = +raw.at || 0;
     }
   } catch (e) {}
   var settings = Object.assign({}, DEF, state.settings);
   if (!MEALS[settings.mealCount]) settings.mealCount = 2;
   var plan = state.plan;
+  var mode = plan && plan.cl ? 'cl' : 'nut'; // 两种排法各留一份，切换时不丢（另一份存在 alt）
 
   function hasNut(r) {
     var n = r && r.nutrition;
@@ -138,7 +140,7 @@
   }
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ settings: settings, plan: plan, seed: state.seed })); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ settings: settings, plan: plan, seed: state.seed, at: state.at || 0, alt: state.alt || null })); } catch (e) {}
   }
   function dayTotals(day) {
     var t = { kcal: 0, protein: 0, carb: 0, fat: 0 };
@@ -163,59 +165,72 @@
 
   function pageHTML() {
     return '' +
-      '<div class="page-heading"><h1>一周吃什么</h1><p>按增肌、干净饮食搭配：每餐蛋白质＋蔬菜＋主食，先看搭配再买菜。</p></div>' +
-      '<details class="panel week-panel"><summary>目标和筛选</summary>' +
+      '<h1 class="page-title">一周吃什么</h1>' +
+      '<div class="seg" id="wkMode"></div>' +
+      '<div class="wk-set" id="wkCl"></div>' +
+      '<div class="wk-set" id="wkNut">' +
+      '<details class="panel week-panel"><summary><span id="wkLine"></span><em>改</em></summary>' +
       '<div class="week-settings-grid">' +
-      '<label>每日热量目标（kcal）<input id="wkKcal" type="number" min="1200" max="4500" step="50" inputmode="numeric" value="' + settings.kcal + '"></label>' +
-      '<label>每日蛋白质（g）<input id="wkProtein" type="number" min="60" max="300" step="5" inputmode="numeric" value="' + settings.protein + '"></label>' +
-      '<label>每日碳水（g）<input id="wkCarb" type="number" min="80" max="500" step="5" inputmode="numeric" value="' + settings.carb + '"></label>' +
-      '<label>每日脂肪（g）<input id="wkFat" type="number" min="30" max="150" step="5" inputmode="numeric" value="' + settings.fat + '"></label>' +
+      '<label>每日热量目标（千卡）<input id="wkKcal" type="number" min="1200" max="4500" step="50" inputmode="numeric" value="' + settings.kcal + '"></label>' +
+      '<label>每日蛋白质（克）<input id="wkProtein" type="number" min="60" max="300" step="5" inputmode="numeric" value="' + settings.protein + '"></label>' +
+      '<label>每日碳水（克）<input id="wkCarb" type="number" min="80" max="500" step="5" inputmode="numeric" value="' + settings.carb + '"></label>' +
+      '<label>每日脂肪（克）<input id="wkFat" type="number" min="30" max="150" step="5" inputmode="numeric" value="' + settings.fat + '"></label>' +
       '<label>每天餐数<select id="wkMeals"><option value="2"' + (settings.mealCount === 2 ? ' selected' : '') + '>午餐＋晚餐</option><option value="3"' + (settings.mealCount === 3 ? ' selected' : '') + '>午餐＋晚餐＋加餐</option></select></label>' +
       '<label>每餐可用时间<select id="wkTime"><option value="20"' + (settings.maxTime === 20 ? ' selected' : '') + '>20 分钟以内</option><option value="30"' + (settings.maxTime === 30 ? ' selected' : '') + '>约 30 分钟</option><option value="45"' + (settings.maxTime === 45 ? ' selected' : '') + '>45 分钟以上</option></select></label>' +
       '<label class="week-check"><input id="wkClean" type="checkbox"' + (settings.clean ? ' checked' : '') + '> 只看干净菜（少油炸/高糖）</label>' +
-      '<label class="week-check"><input id="wkDe" type="checkbox"' + (settings.deFirst ? ' checked' : '') + '> 优先德国超市能买到的菜（亚洲店另列）</label>' +
+      '<label class="week-check"><input id="wkDe" type="checkbox"' + (settings.deFirst ? ' checked' : '') + '> 优先德国超市能买到的菜</label>' +
       '</div>' +
-      '<div class="week-actions"><button class="primary" id="wkGen">重新生成一周</button><button id="wkReset">恢复默认目标</button></div>' +
-      '<p class="week-note">营养是按用料估算的参考值，不是营养师或医学建议；“加餐”只排一道高蛋白菜。目标可随体重和训练量调整。</p>' +
+      '<div class="week-actions"><button class="btn" id="wkReset">恢复默认目标</button></div>' +
+      '<p class="week-note">营养是按用料估算的，不是营养师或医学建议；“加餐”只排一道高蛋白菜。</p>' +
       '</details>' +
-      '<div class="panel week-panel" id="wkCl"></div>' +
-      '<div class="week-summary" id="wkSummary"></div>' +
+      '<div class="week-actions"><button class="btn primary" id="wkGen">重新排一周</button></div>' +
+      '</div>' +
+      '<p class="wk-sum" id="wkSummary"></p>' +
       '<div class="week-days" id="weekDays"></div>' +
-      '<details class="panel week-more"><summary>营养缺口和亚超食材</summary><p class="week-note" id="wkGap"></p><p class="week-note" id="wkDeNote"></p></details>' +
-      '<div class="panel week-cart"><h3>一周买菜</h3><p class="small">把这一周的用料合并成一张清单（含调料），同名食材会尽量相加。</p><button class="primary" id="wkShop">一键把一周用料加入购物清单</button><p class="small" id="wkStatus" role="status"></p></div>';
+      '<div class="week-cart"><button class="btn" id="wkShop">这一周的用料加入清单</button><p class="small" id="wkStatus" role="status"></p></div>' +
+      '<details class="week-more" id="wkMore"><summary>营养缺口和亚超食材</summary><p class="week-note" id="wkGap"></p><p class="week-note" id="wkDeNote"></p></details>';
+  }
+  function paintMode() {
+    if (!$('wkMode')) return;
+    $('wkMode').innerHTML = [['cl', '村驴家常菜'], ['nut', '增肌营养版']].map(function (x) { return '<button data-wkmode="' + x[0] + '" class="' + (mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
+    $('wkCl').hidden = mode !== 'cl'; $('wkNut').hidden = mode !== 'nut'; $('wkMore').hidden = mode !== 'nut';
+    $('wkLine').textContent = '每天 ' + settings.kcal + ' 千卡、蛋白 ' + settings.protein + ' 克，' + (settings.mealCount === 3 ? '加一顿加餐，' : '') + '每餐' + (settings.maxTime === 20 ? ' 20 分钟内' : settings.maxTime === 30 ? '约 30 分钟' : ' 45 分钟以上');
+  }
+  function setMode(m) { // 换一种排法：那边排过就拿回来，没排过现排
+    if (m === mode) return;
+    var keep = plan, other = state.alt;
+    mode = m;
+    plan = other && !!other.cl === (m === 'cl') ? other : (m === 'cl' ? generateCl() : generate(state.seed));
+    state.alt = keep;
+    if ($('wkStatus')) $('wkStatus').textContent = '';
+    save(); paintMode(); renderAll();
   }
 
   function renderSummary() {
     var el = $('wkSummary');
     if (!el) return;
-    if (!plan) { el.innerHTML = ''; return; }
-    if (plan.cl) { el.innerHTML = ''; if ($('wkGap')) $('wkGap').textContent = '这一周是用村驴的菜排的，按家里食材、用时和难度挑，没有营养估算。'; if ($('wkDeNote')) $('wkDeNote').textContent = ''; return; }
+    el.hidden = !plan || !!plan.cl;
+    if (!plan) { el.textContent = ''; return; }
+    if (plan.cl) { el.textContent = ''; if ($('wkGap')) $('wkGap').textContent = '这一周是用村驴的菜排的，按家里食材、用时和难度挑，没有营养估算。'; if ($('wkDeNote')) $('wkDeNote').textContent = ''; return; }
     var tot = { kcal: 0, protein: 0, carb: 0, fat: 0 };
     plan.days.forEach(function (d) { var t = dayTotals(d); tot.kcal += t.kcal; tot.protein += t.protein; tot.carb += t.carb; tot.fat += t.fat; });
     var n = plan.days.length || 1;
     var snack = plan.days.some(function (d) { return d.meals.some(function (m) { return m.label === '加餐' && m.slots.length; }); });
     var meals = snack ? '三餐（含加餐）' : '两餐';
-    var cov = settings.kcal * (snack ? 0.88 : 0.8);
-    el.innerHTML = [
-      ['日均热量', fmtKcal(tot.kcal / n), meals + '覆盖约 ' + Math.round((tot.kcal / n) / (cov || 1) * 100) + '%'],
-      ['日均蛋白', fmtG(tot.protein / n), '目标 ' + settings.protein + 'g/天'],
-      ['日均碳水', fmtG(tot.carb / n), '目标 ' + settings.carb + 'g/天'],
-      ['日均脂肪', fmtG(tot.fat / n), '目标 ' + settings.fat + 'g/天']
-    ].map(function (x) {
-      return '<div class="week-stat"><b>' + x[1] + '</b><span>' + x[0] + '</span><span>' + x[2] + '</span></div>';
-    }).join('');
+    el.textContent = '日均 ' + Math.round(tot.kcal / n) + ' 千卡，蛋白 ' + Math.round(tot.protein / n) + ' 克（目标 ' + settings.protein + ' 克）';
     var gap = $('wkGap');
     if (gap) {
       var gapP = settings.protein - tot.protein / n;
       var gapK = settings.kcal - tot.kcal / n;
       gap.textContent = meals + (gapP > 5
-        ? '已提供蛋白 ' + fmtG(tot.protein / n) + (snack ? '，早餐' : '，早餐/加餐') + '还需约 ' + fmtG(gapP) + '（热量约 ' + fmtKcal(gapK) + '）。' + (snack ? '早餐可加鸡蛋/牛奶/希腊酸奶。' : '可把「每天餐数」改成三餐，或早餐加鸡蛋/牛奶/希腊酸奶。')
+        ? '已提供蛋白 ' + fmtG(tot.protein / n) + (snack ? '，早餐' : '，早餐/加餐') + '还需约 ' + fmtG(gapP) + (gapK > 0 ? '（热量约 ' + fmtKcal(gapK) + '）。' : '，但热量已经超出约 ' + fmtKcal(-gapK) + '，换几道低脂的更合适。') + (snack ? '早餐可加鸡蛋/牛奶/希腊酸奶。' : '可把「每天餐数」改成三餐，或早餐加鸡蛋/牛奶/希腊酸奶。')
         : '已接近每日目标' + (snack ? '。' : '；若训练量大，可在训练后补一份高蛋白加餐。'));
       if (gapP > 5 && !snack) {
         var snacks = buildPools().snack.slice().sort(function (a, b) { return np(b) / Math.max(1, nk(b)) - np(a) / Math.max(1, nk(a)); }).slice(0, 3);
         if (snacks.length) gap.textContent += ' 加餐候选：' + snacks.map(function (r) { return r.name + '（' + round(np(r)) + 'g 蛋白）'; }).join('、') + '。';
       }
     }
+    if (gap) gap.textContent = '日均碳水 ' + fmtG(tot.carb / n) + '、脂肪 ' + fmtG(tot.fat / n) + '（目标 ' + settings.carb + 'g、' + settings.fat + 'g）。' + gap.textContent;
     var deNote = $('wkDeNote');
     if (deNote) {
       if (!settings.deFirst) {
@@ -249,31 +264,26 @@
     var box = $('weekDays');
     if (!box) return;
     if (!plan) {
-      box.innerHTML = '<div class="week-empty">还没有生成计划。点上面的「重新生成一周」即可排好 7 天。若提示菜品不足，说明当前营养数据或时间筛选过严。</div>';
+      box.innerHTML = '<div class="week-empty">还没有排。点上面的“重新排一周”；要是提示菜不够，把每餐可用时间放宽一点。</div>';
       return;
     }
     box.innerHTML = plan.days.map(function (day, di) {
       var t = dayTotals(day);
-      var cov = settings.kcal * (settings.mealCount === 2 ? 0.8 : 0.88);
-      var pct = Math.max(4, Math.min(100, Math.round(t.kcal / (cov || 1) * 100)));
       var meals = day.meals.map(function (meal, mi) {
-        var mt = mealTotals(meal);
         var rows = meal.slots.map(function (s, si) {
           var cl = isClSlot(s), r = cl ? null : recipe(s.name);
           var m = r && macroOf(s.name);
           var di2 = (window.DEShop && r) ? DEShop.info(r) : null;
-          var deBadge = !di2 ? '' : di2.tier === 'A' ? '<span class="week-de ok">德国超市</span>'
-            : di2.tier === 'B' ? '<span class="week-de asia">亚洲店×1</span>'
-            : '<span class="week-de asia">亚洲店×' + (di2.core.length + (di2.core.length ? 0 : 1)) + '</span>';
-          return '<div class="week-slot' + (photo(s.name) ? ' has-ph' : '') + '">' + art(s.name) +
-            '<button class="week-open" data-open="' + encodeURIComponent(s.name) + '" aria-label="查看 ' + E(s.name) + '"><span>' + E(s.name) + '</span><span class="week-tags"><span class="week-kind">' + kindLabel(cl ? 'cl' : s.kind) + '</span>' + deBadge + '</span></button>' +
-            '<span class="week-macro">' + (hasNut(r) ? Math.round(m.kcal) + ' kcal · P' + round(m.protein) : (typeof clMeta === 'function' && clMeta(s.name)) || '无营养数据') + '</span>' +
+          var sub = hasNut(r) ? Math.round(m.kcal) + ' 千卡，蛋白 ' + Math.round(m.protein) + ' 克' : ((typeof clMeta === 'function' && clMeta(s.name)) || '').replace(' · ', '，');
+          var pic = !plan.cl ? '' : art(s.name) || '<span class="art no-ph">' + icon('bowl') + '</span>'; // 营养版多数没照片，整列不放图，免得有的缩进有的不缩
+          return '<div class="week-slot' + (pic ? ' has-ph' : '') + '">' + pic +
+            '<button class="week-open" data-open="' + encodeURIComponent(s.name) + '" aria-label="查看 ' + E(s.name) + '"><span>' + E(s.name) + '</span><span class="week-sub">' + E(sub) + (di2 && di2.tier !== 'A' ? '<i class="week-de">要去亚洲店买</i>' : '') + '</span></button>' +
             '<button class="week-swap" data-di="' + di + '" data-mi="' + mi + '" data-si="' + si + '" aria-label="换一道 ' + E(s.name) + '">换</button>' +
             '</div>';
         }).join('');
-        return '<div class="week-meal"><div class="week-meal-head"><b>' + meal.label + '</b>' + (plan.cl ? '' : '<span>' + Math.round(mt.kcal) + ' kcal · 蛋白 ' + round(mt.protein) + 'g</span>') + '</div>' + rows + '</div>';
+        return '<div class="week-meal"><div class="week-meal-head"><b>' + meal.label + '</b></div>' + (rows || '<p class="week-none">还没排</p>') + '</div>';
       }).join('');
-      return '<article class="week-day"><div class="week-day-head"><h3>' + day.day + '</h3>' + (plan.cl ? '' : '<span class="small">' + Math.round(t.kcal) + ' kcal · 蛋白 ' + round(t.protein) + 'g</span>') + '</div>' + (plan.cl ? '' : '<div class="week-bar"><i style="width:' + pct + '%"></i></div>') + '<div class="week-meals">' + meals + '</div></article>';
+      return '<article class="week-day"><div class="week-day-head"><h3>' + day.day + '</h3>' + (plan.cl ? '' : '<span class="small">' + Math.round(t.kcal) + ' 千卡，蛋白 ' + Math.round(t.protein) + ' 克</span>') + '</div><div class="week-meals">' + meals + '</div></article>';
     }).join('');
   }
 
@@ -284,23 +294,34 @@
     var chips = function (key, arr) {
       return arr.map(function (x) { return '<button class="chip ' + ((settings[key] || 0) === x[0] ? 'on' : '') + '" data-wkcl="' + key + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('');
     };
-    return '<h3>用村驴的菜排一周</h3><p class="small">按家里记的食材、快吃掉的优先挑，不重样。选了难度和用时，就只在范围内挑。</p>' +
+    return '<p class="wk-line">按家里记的食材挑，快吃掉的先用，不重样。</p>' +
       '<div class="chips">' + chips('clLv', [[0, '难度不限'], [1, '只要简单'], [2, '最多中等']]) + '</div>' +
       '<div class="chips">' + chips('clTm', [[0, '用时不限'], [30, '30分钟内'], [60, '1小时内']]) + '</div>' +
-      '<div class="week-actions"><button class="primary" id="wkClGen">用村驴的菜排一周</button></div>';
+      '<div class="week-actions"><button class="btn primary" id="wkClGen">重新排一周</button></div>';
   }
   function mainOf(n) { return ((typeof TAGS !== 'undefined' && TAGS[n]) || '').split('|')[0].split(',')[0]; }
+  /* 首页“今天排了”：自己排过或动过的计划才提，七天内有效（满七天就轮到上周同一天的菜了） */
+  function touch() { state.at = Date.now(); }
+  window.weekTodayHTML = function () {
+    if (!plan || !state.at || new Date().setHours(0, 0, 0, 0) - new Date(state.at).setHours(0, 0, 0, 0) > 6.5 * 864e5) return '';
+    var d = plan.days[(new Date().getDay() + 6) % 7], rows = [];
+    (d ? d.meals : []).forEach(function (m) { m.slots.forEach(function (s) { rows.push('<li><button class="dish-row" data-open="' + E(s.name) + '">' + artRow(s.name) + '<b>' + E(s.name) + '</b><small>' + m.label + '</small></button></li>'); }); });
+    return rows.length ? '<h2 class="block-title">今天排了</h2><ul class="dish-list" id="wkToday">' + rows.join('') + '</ul>' : '';
+  };
   function clPickDish(used, prevMain, rank) { // 按匹配度、快吃的、随机挑一道；used 里的不再挑
     var best = null, bs = -1;
     Object.keys(CUNLV).forEach(function (n) {
       if (used.has(n)) return;
       var r = CUNLV[n][0];
+      if (typeof sameDish === 'function' && Array.from(used).some(function (u) { return sameDish(n, u); })) return; // 鸡蛋羹、蒸蛋羹是同一道，别一周排两回
       if (r.by || CL_KINDS.indexOf(r.cat) < 0) return; // 带 by 的不是村驴的
       if (settings.clLv && r.lv > settings.clLv) return;
       if (settings.clTm && r.min > settings.clTm) return;
       var m = rank && rank[n];
       var sc = (m ? m.pct + m.soon * 15 + m.nw * 5 + (m.can ? 20 : 0) : rank ? 0 : 40) + Math.random() * 30;
-      if (prevMain && mainOf(n) === prevMain) sc -= 25; // 连着两餐别总是同一种主料
+      var mn = mainOf(n), same = mn ? Array.from(used).filter(function (u) { return mainOf(u) === mn; }).length : 0;
+      if (prevMain && mn === prevMain) sc -= 60; // 连着两餐别总是同一种主料
+      sc -= same * same * 18; // 一周里同一种主料出现越多次，越往后排
       if (r.cat === '热菜' || r.cat === '主食' || r.cat === '面点') sc += 6;
       if (typeof madeN === 'function') sc += madeN(n) ? -4 * Math.min(madeN(n), 3) : 12; // 没做过的优先
       if (sc > bs) { bs = sc; best = n; }
@@ -324,6 +345,8 @@
   }
   function regenerate(seed) {
     state.seed = seed || (Date.now() % 1000000007);
+    if (plan && plan.cl) state.alt = plan;
+    mode = 'nut';
     plan = generate(state.seed);
     if (!plan) {
       var pools = buildPools();
@@ -332,18 +355,18 @@
       $('wkStatus').textContent = '';
     }
     save();
-    renderAll();
+    paintMode(); renderAll();
   }
 
   function swap(di, mi, si) {
     if (!plan) return;
     var slot = plan.days[di].meals[mi].slots[si];
     if (!slot) return;
-    if (isClSlot(slot)) {
+    if (plan.cl || isClSlot(slot)) {
       var used0 = new Set();
       plan.days.forEach(function (d) { d.meals.forEach(function (m) { m.slots.forEach(function (s) { used0.add(s.name); }); }); });
       var nn = clPickDish(used0, '', window.pantryRank ? pantryRank() : null);
-      if (nn) { slot.name = nn; save(); renderAll(); } else if ($('wkStatus')) $('wkStatus').textContent = '没有更多符合条件的村驴菜了，放宽一下难度或用时。';
+      if (nn) { slot.name = nn; slot.kind = 'cl'; touch(); save(); renderAll(); } else if ($('wkStatus')) $('wkStatus').textContent = '没有更多符合条件的村驴菜了，放宽一下难度或用时。';
       return;
     }
     var pools = buildPools();
@@ -354,7 +377,7 @@
     if (!avail.length) avail = list.filter(function (r) { return r.name !== slot.name; });
     if (!avail.length) return;
     slot.name = avail[Math.floor(Math.random() * avail.length)].name;
-    save();
+    touch(); save();
     renderAll();
   }
 
@@ -370,13 +393,14 @@
     if (!isFinite(n) || n <= 0) return null;
     return { num: n, unit: u };
   }
-  function combineAmt(a, b) {
+  function sumAmt(a, b) {
+    if (a === b && !/[\d一二两三四五六七八九十半几¼½¾⅓⅔]/.test(a)) return a || ' ';
     var pa = parseAmt(a), pb = parseAmt(b);
     if (pa && pb && pa.unit === pb.unit) {
       var n = pa.num + pb.num;
       return (Math.round(n * 10) / 10) + pa.unit;
     }
-    return a + ' + ' + b;
+    return '';
   }
   function itemLabel(nm) {
     var de = (window.DEShop && DEShop.name(nm)) || '';
@@ -401,9 +425,11 @@
             if (!Array.isArray(it) || !it[0]) return;
             var nm = String(it[0]).trim();
             var amt = String(it[1] || '').trim();
-            if (!nm) return;
+            if (!nm || !needBuy([nm])) return;
             var map = isAsiaItem(nm) ? a : g;
-            map.set(nm, map.has(nm) ? combineAmt(map.get(nm), amt) : amt);
+            var l = map.get(nm) || []; map.set(nm, l);
+            for (var j = 0; j < l.length; j++) { var s2 = sumAmt(l[j], amt); if (s2) { l[j] = s2; return; } } // 单位一样就相加，不一样另列一行
+            l.push(amt);
           });
         });
       });
@@ -412,20 +438,23 @@
     plan.days.forEach(function (day) { day.meals.forEach(function (meal) { meal.slots.forEach(function (s) {
       var cr = typeof CUNLV !== 'undefined' && CUNLV[s.name];
       if (!cr || (!isClSlot(s) && recipe(s.name))) return;
-      var r = isClSlot(s) ? cr.find(function (x) { return !x.by; }) : cr[0];
-      if (r) clGroups.push({ name: s.name, mult: 1, items: r.ing.concat(r.sea || []).map(function (i) { return [i[0], i[1] || '']; }) });
+      var r = cr[0]; // 和点开看到的是同一份
+      if (r) clGroups.push({ name: s.name, mult: 1, items: r.ing.concat(r.sea || []).filter(needBuy).map(function (i) { return [i[0], i[1] || '']; }) });
     }); }); });
-    var toItems = function (m) { return Array.from(m.entries()).map(function (e) { return [itemLabel(e[0]), e[1]]; }); };
+    var toItems = function (m) { var o = []; m.forEach(function (l, n) { l.forEach(function (a) { o.push([itemLabel(n), a.trim()]); }); }); return o; };
     return { german: toItems(g), asia: toItems(a), cl: clGroups };
   }
   function addToShop() {
     if (!plan) return;
     var items = aggregate();
     if (!items.german.length && !items.asia.length && !items.cl.length) { $('wkStatus').textContent = '计划里没有可汇总的用料。'; return; }
+    // 点两次不加两份：上次从一周加的、还没勾过的先拿掉
+    var back = shopSnapshot(), mine = items.cl.map(function (g) { return g.name; });
+    shop = shop.filter(function (g) { return !(/^一周计划 · /.test(g.name) || mine.indexOf(g.name) >= 0) || (g.items || []).some(function (i) { return shopDone.has(i[2]); }); });
     if (items.german.length) shop.push({ name: '一周计划 · 德国超市', mult: 1, items: items.german });
     if (items.asia.length) shop.push({ name: '一周计划 · 亚洲店/网购', mult: 1, items: items.asia });
     items.cl.forEach(function (g) { shop.push(g); });
-    try { localStorage.setItem('shop2', JSON.stringify(shop)); } catch (e) {}
+    saveShop(); toastUndo('这一周的用料已加入清单', back);
     if (typeof renderShop === 'function') renderShop();
     var other = items.german.length || items.asia.length;
     $('wkStatus').textContent = '已加入买菜清单：' + (other ? '德国超市 ' + items.german.length + ' 项，亚洲店 ' + items.asia.length + ' 项' : '') + (items.cl.length ? (other ? '；' : '') + '村驴的菜 ' + items.cl.length + ' 道（清单里选“合并”看总数）' : '') + '。';
@@ -438,25 +467,28 @@
     var fat = parseInt(($('wkFat') || {}).value, 10);
     var meals = parseInt(($('wkMeals') || {}).value, 10);
     var time = parseInt(($('wkTime') || {}).value, 10);
-    if (kcal >= 1200 && kcal <= 4500) settings.kcal = kcal;
-    if (protein >= 60 && protein <= 300) settings.protein = protein;
-    if (carb >= 80 && carb <= 500) settings.carb = carb;
-    if (fat >= 30 && fat <= 150) settings.fat = fat;
+    var off = [];
+    [['kcal', 'wkKcal', kcal, 1200, 4500, '热量'], ['protein', 'wkProtein', protein, 60, 300, '蛋白质'], ['carb', 'wkCarb', carb, 80, 500, '碳水'], ['fat', 'wkFat', fat, 30, 150, '脂肪']].forEach(function (x) {
+      if (!$(x[1])) return;
+      if (x[2] >= x[3] && x[2] <= x[4]) settings[x[0]] = x[2]; else { $(x[1]).value = settings[x[0]]; off.push(x[5] + '要在 ' + x[3] + ' 到 ' + x[4] + ' 之间'); }
+    });
+    if (off.length) toast(off.join('；'));
     if (MEALS[meals]) settings.mealCount = meals;
     if ([20, 30, 45].indexOf(time) >= 0) settings.maxTime = time;
     settings.clean = !!($('wkClean') || {}).checked;
     settings.deFirst = !!($('wkDe') || {}).checked;
     save();
-    renderAll();
+    paintMode(); renderAll();
   }
 
+  window.weekSnapshot = function () { var s = JSON.stringify(plan), m = mode; return function () { plan = JSON.parse(s); mode = m; save(); renderAll(); }; };
   window.weekAddDish = function (di, mi, name) {
     if (!plan) regenerate(state.seed);
     if (!plan) return false;
     var day = plan.days[di]; var meal = day && day.meals[mi];
     if (!meal) return false;
     meal.slots.push({ kind: plan.cl && isCun(name) ? 'cl' : 'other', name: name });
-    save(); renderAll();
+    touch(); save(); renderAll();
     return true;
   };
 
@@ -469,10 +501,9 @@
       var el = $(id);
       if (el) el.addEventListener('change', applySettingsFromForm);
     });
-    $('wkGen').onclick = function () { applySettingsFromForm(); regenerate(); };
+    $('wkGen').onclick = function () { touch(); applySettingsFromForm(); regenerate(); };
     $('wkReset').onclick = function () {
-      settings = Object.assign({}, DEF);
-      if (plan) { plan = generate(state.seed = 87); }
+      settings = Object.assign({}, DEF, { clLv: settings.clLv, clTm: settings.clTm }); // 只恢复目标，已排好的菜不动
       save();
       $('wkKcal').value = settings.kcal; $('wkProtein').value = settings.protein;
       $('wkCarb').value = settings.carb; $('wkFat').value = settings.fat;
@@ -480,8 +511,9 @@
       $('wkClean').checked = settings.clean;
       $('wkDe').checked = settings.deFirst;
       if (clBox) clBox.innerHTML = clPanelHTML();
-      renderAll();
+      paintMode(); renderAll();
     };
+    $('wkMode').addEventListener('click', function (e) { var b = e.target.closest('[data-wkmode]'); if (b) setMode(b.getAttribute('data-wkmode')); });
     var clBox = $('wkCl');
     if (clBox) {
       clBox.innerHTML = clPanelHTML();
@@ -492,7 +524,8 @@
           var p = generateCl();
           if (!p) { $('wkStatus').textContent = '村驴的菜还没加载。'; return; }
           var empty = p.days.some(function (d) { return d.meals.some(function (m) { return !m.slots.length; }); });
-          plan = p; save(); renderAll();
+          if (plan && !plan.cl) state.alt = plan;
+          plan = p; mode = 'cl'; touch(); save(); paintMode(); renderAll();
           $('wkStatus').textContent = empty ? '符合条件的村驴菜不够排满一周，放宽难度或用时会更满。' : '已用村驴的菜排好一周，不满意可以点每道菜旁的“换”。';
           if (typeof toast === 'function') toast('已排好一周');
         }
@@ -513,6 +546,7 @@
         '<p class="small">' + Math.round(n.kcal) + ' kcal · 蛋白 ' + round(n.protein) + 'g · 碳水 ' + round(n.carb) + 'g · 脂肪 ' + round(n.fat) + 'g</p>' +
         '<p class="small">按用料估算，仅供参考，不是营养师数据。' + E(n.note || '') + '</p></div>';
     };
+    paintMode();
     var withNut = R.filter(hasNut).length;
     if (!withNut) {
       $('weekDays').innerHTML = '<div class="week-empty">营养数据还没有生成，暂时不能排一周计划。先运行 work/nutrition/estimate.py 并合并 nutrition-map.json。</div>';
