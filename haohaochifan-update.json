@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612250237,
+  "version": 202612250835,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612250237.txt",
-  "sha256": "26fe7a5c375d8d72b6c29e1ac3eeb7cc12364c5ca785b82bbdf5d9bc26ad7fd6",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612250835.txt",
+  "sha256": "275be55f341fdfcb7314229bfdba27912eb4fbcb02343e37f035723fd6a69eab",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 40870462,
-  "notes": "收藏的菜谱补上视频画面里写的用量"
+  "size": 40878593,
+  "notes": "界面小改：食材页写差几样，一周页分两种排法，菜页搜索收起，计时到点可以再等"
  }
 }
