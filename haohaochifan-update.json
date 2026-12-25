@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "publishedAt": "2026-12-24",
+ "publishedAt": "2026-12-25",
  "app": {
   "versionName": "9.6",
   "versionCode": 27,
@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612240206,
+  "version": 202612250237,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612240206.txt",
-  "sha256": "3f769a433035ba61f6e5a337e3e75f29f4af658b85027c4d7184ade584ad41fd",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612250237.txt",
+  "sha256": "26fe7a5c375d8d72b6c29e1ac3eeb7cc12364c5ca785b82bbdf5d9bc26ad7fd6",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 40869296,
-  "notes": "牛肉、鸡肉菜补上画面里写的用量；买菜清单的克数会相加"
+  "size": 40870462,
+  "notes": "收藏的菜谱补上视频画面里写的用量"
  }
 }
