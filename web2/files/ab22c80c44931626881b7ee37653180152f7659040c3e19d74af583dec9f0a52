@@ -1,0 +1,91 @@
+/* 搜索的后备找法：菜名库里一字不差地找不到时才用。先去掉口语，再认“20分钟、不辣、不要香菜”，再拆成几样食材，最后认同音字、拼音和差一个字。
+   依赖 app.js 的 searchDishes、ALL、CL，data.js 的 PYMAP、VOCAB。 */
+(function () {
+  var far = false, PY = null, SYL = null, names = null;
+  function init() {
+    if (PY) return;
+    PY = {}; SYL = {};
+    (window.PYMAP || '').split(' ').forEach(function (x) { var m = x.match(/^([a-z]+)(.+)$/); if (m) { SYL[m[1]] = 1; for (var i = 0; i < m[2].length; i++) PY[m[2][i]] = m[1]; } });
+    names = ALL.map(function (d) { return { d: d, n: [d.name].concat(d.also || []).map(function (s) { var a = s.split(''); return { c: a, p: a.map(function (c) { return PY[c] || c; }), z: a.map(sound) }; }) }; });
+  }
+  /* 说话和打字常分不清的音算一样：平翘舌、前后鼻音 */
+  function soft(p) { return p.replace(/^([zcs])h/, '$1').replace(/([aei])ng$/, '$1n'); }
+  function sound(c) { return PY[c] ? soft(PY[c]) : c; }
+  function clean(q) {
+    return q.replace(/[，。？！、,.?!～~：:；;“”"']/g, ' ')
+      .replace(/(我们?|咱们?)?(今天|明天|今晚|晚上|中午|早上)*(想要?|要)(吃|做|学)(个|点|一?道)?|^(来|吃|做|找|搜)(一?个|一?点|一?道|一下)|帮我(找|搜)?(一下)?|有没有|有什么|我想/g, ' ')
+      .replace(/(的?(家常|正宗|详细|具体)?(做法|菜谱|教程|视频|步骤))|(怎么|如何|咋|怎样)(做|炒|烧|炖|煮|弄|吃|蒸|拌)?(才?好吃)?|可以做(什么|啥)|能做(什么|啥)(菜|吃的)?|好吃(的|吗)?/g, ' ')
+      .replace(/(^|\s)的|[吗呢啊吧呀](?=\s|$)|的(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function hayOf(d) { return d.name + ' ' + (d.hay || '') + ' ' + ((window.TAGS || (typeof TAGS !== 'undefined' ? TAGS : {}))[d.name] || ''); }
+  /* 条件：几分钟内、不辣、不要某样、简单 */
+  function conds(q) {
+    var fs = [], say = [];
+    q = q.replace(/(\d+|十|十五|二十|三十|四十|半|一|两)\s*(个)?(分钟|小时|钟头)(以?内|之内|左右|能?做?好)?的?/g, function (s, n, g, u) {
+      var v = +n || { 十: 10, 十五: 15, 二十: 20, 三十: 30, 四十: 40, 半: .5, 一: 1, 两: 2 }[n]; if (u !== '分钟') v *= 60;
+      fs.push(function (d) { return CL[d.name] && CL[d.name][0].min <= v; }); say.push(v + ' 分钟内'); return ' ';
+    }).replace(/不(要|吃|放|加)(太)?辣的?|不(太)?辣的?/g, function () {
+      fs.push(function (d) { return !/辣|剁椒|泡椒|小米椒|麻婆|水煮(?=牛|肉|鱼)|火锅|冒菜|豆瓣/.test(hayOf(d) + (CL[d.name] ? CL[d.name][0].ing.concat(CL[d.name][0].sea).map(function (i) { return i[0]; }).join(' ') : '')); }); say.push('不辣'); return ' ';
+    }).replace(/(?:不要|不放|不吃|不加|没有|别放)([一-龥]{1,3}?)(?=\s|的|$)/g, function (s, w) {
+      fs.push(function (d) { return (hayOf(d) + (CL[d.name] ? CL[d.name][0].ing.concat(CL[d.name][0].sea).map(function (i) { return i[0]; }).join(' ') : '')).indexOf(w) < 0; }); say.push('没有' + w); return ' ';
+    }).replace(/(最?简单|快手)的?/g, function () { fs.push(function (d) { return CL[d.name] && CL[d.name][0].lv === 1; }); say.push('简单'); return ' '; });
+    q = q.replace(/(?:高|多点?)蛋白质?的?|蛋白质?(?:高|多)的?|增肌的?/g, function () { fs.push(function (d) { var p = proteinOf((CL[d.name] || [])[0]); return p && p.per >= 30; }); say.push('每人蛋白 30 克以上'); return ' '; });
+    return { q: q.replace(/(^|\s)的|的(?=\s|$)|(^|\s)菜(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim(), fs: fs, say: say };
+  }
+  /* “土豆牛肉还有白菜”拆成几样：按食材表里最长的叫法切 */
+  var WORDS = null;
+  function split(q) {
+    if (!WORDS) { WORDS = {}; VOCAB.forEach(function (c) { c[1].forEach(function (it) { it.forEach(function (w) { if (w.length > 1) WORDS[w] = 1; }); }); }); }
+    var out = [], s = q.replace(/还有|以及|或者|[和跟与加配]/g, ' '), i = 0, bad = 0;
+    while (i < s.length) {
+      for (var k = Math.min(5, s.length - i); k > 1; k--) if (WORDS[s.substr(i, k)]) { if (out.indexOf(s.substr(i, k)) < 0) out.push(s.substr(i, k)); i += k; break; }
+      if (k <= 1) { if (s[i] !== ' ') bad++; i++; }
+    }
+    return out.length > 1 && !bad ? out : null;
+  }
+  /* 差几个字：q 和名字里任一段比，最多差 max 处（替换、多一个、少一个） */
+  function near(q, s, max) {
+    var a = []; for (var j = 0; j <= s.length; j++) a[j] = 0;
+    for (var i = 1; i <= q.length; i++) { var p = a[0]; a[0] = i; for (j = 1; j <= s.length; j++) { var t = a[j]; a[j] = Math.min(p + (q[i - 1] === s[j - 1] ? 0 : 1), a[j] + 1, a[j - 1] + 1); p = t; } }
+    var m = Math.min.apply(null, a); return m <= max ? m : -1;
+  }
+  function rank(hit) {
+    return hit.sort(function (a, b) { return a.m - b.m || howRank(b.d) - howRank(a.d) || a.d.name.length - b.d.name.length; }).slice(0, 60).map(function (x) { return x.d; });
+  }
+  function bySound(q) {
+    init(); far = false; var hit = [], s = q.replace(/\s/g, '');
+    if (/^[a-z]+$/i.test(s)) {
+      s = s.toLowerCase(); if (s.length < 2) return [];
+      names.forEach(function (x) {
+        var best = 9;
+        x.n.forEach(function (n) {
+          for (var i = 0; i < n.p.length; i++) { var f = n.p.slice(i).join(''); if (f.indexOf(s) === 0) best = Math.min(best, i + (f === s ? 0 : 1)); }
+          if (s.length >= 3) { var h = n.p.map(function (p) { return p[0]; }).join(''), at = h.indexOf(s); if (at >= 0) best = Math.min(best, 4 + at + (h === s ? 0 : 1)); }
+        });
+        if (best < 9) hit.push({ d: x.d, m: best });
+      });
+      return rank(hit);
+    }
+    if (s.length < 2) return [];
+    var z = s.split('').map(sound), key = z.join('|');
+    names.forEach(function (x) {
+      if (x.n.some(function (n) { return ('|' + n.z.join('|') + '|').indexOf('|' + key + '|') >= 0; })) hit.push({ d: x.d, m: 0 });
+    });
+    if (hit.length || s.length < 4) return rank(hit);
+    names.forEach(function (x) { // 四个字以上，允许差一个音；头尾两个音得有一个对上，免得越找越远
+      var m = Math.min.apply(null, x.n.map(function (n) { if (n.z.length < s.length - 1) return 9; var v = near(z, n.z, 1); return v < 0 ? 9 : v; }));
+      if (m < 9) hit.push({ d: x.d, m: m });
+    });
+    far = true; return rank(hit);
+  }
+  /* 返回 {list, q（拿来标亮的词）, why（跟用户说一句怎么找的）}；真找不到返回 null */
+  window.searchLoose = function (raw) {
+    var c = conds(clean(raw)), q = c.q, pass = function (l) { return l.filter(function (d) { return c.fs.every(function (f) { return f(d); }); }); };
+    var tag = c.say.join('、');
+    function give(list, why) { list = pass(list); return list.length ? { list: list, q: q, why: [why, tag ? '只留' + tag + '的' : ''].filter(Boolean).join('，') } : null; }
+    if (!q) return c.fs.length ? give(howFirst(ALL.filter(function (d) { return CL[d.name] && !/腌菜酱料|甜品饮品/.test(CL[d.name][0].cat); })), '') : null;
+    var r = searchDishes(q); if (r.length) { r = give(r, q === raw.trim() ? '' : '按“' + q + '”找的'); if (r) return r; }
+    var w = split(q); if (w) { r = searchDishes(w.join(' ')); if (r.length) { q = w.join(' '); r = give(r, '同时有' + w.join('、') + '的'); if (r) return r; } }
+    r = bySound(q); return r.length ? give(r, /^[a-z\s]+$/i.test(q) ? '按拼音找的' : far ? '没有一模一样的，这些差一个字' : '没有一模一样的，这些读音相近') : null;
+  };
+})();
