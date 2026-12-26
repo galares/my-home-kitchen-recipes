@@ -5,7 +5,14 @@
 (function () {
   'use strict';
   var KEY = 'pantry9';
-  var ST = { new: '刚买', have: '家里有', soon: '快吃掉' };
+  var ST = { new: '刚买', have: '家里有', soon: '快吃掉', ice: '冷冻' };
+  /* 刚买的东西大概放几天该催：叶菜和海鲜快，根茎慢；冷冻的不催 */
+  var KEEP = { 海鲜: 2, 肉类: 3, 菌菇: 5, 蔬菜: 5, 蛋奶豆: 7, 水果干货: 7 }, KEEP1 = {};
+  '豆芽 韭菜 菠菜 生菜 青菜 茼蒿 香菜 空心菜 油麦菜 荠菜'.split(' ').forEach(function (n) { KEEP1[n] = 3; });
+  '土豆 洋葱 红薯 紫薯 南瓜 冬瓜 山药 芋头 姜 蒜 莲藕'.split(' ').forEach(function (n) { KEEP1[n] = 20; });
+  '胡萝卜 白萝卜 大白菜 包菜 苹果 橙子 柠檬 鸡蛋 咸蛋 皮蛋 奶酪 黄油 酸菜 泡菜 榨菜 雪菜 腊肉 香肠'.split(' ').forEach(function (n) { KEEP1[n] = 14; });
+  '木耳 银耳 紫菜 海带 红枣 枸杞 花生 芝麻 核桃 坚果 桂圆 莲子 薏米 红豆 绿豆 黑豆 黄豆 百合 鹰嘴豆 罗汉果 荷叶 桂花 菊花 干贝 虾皮 腐竹'.split(' ').forEach(function (n) { KEEP1[n] = 9999; });
+  function keepDays(n) { buildVocab(); return KEEP1[n] || KEEP[CATOF[n]] || 9999; }
   var COMMON = ['鸡蛋', '番茄', '土豆', '洋葱', '鸡肉', '猪肉', '牛肉', '鱼', '虾', '豆腐', '大白菜', '青菜', '胡萝卜', '青椒', '黄瓜', '茄子', '香菇', '西兰花', '米饭', '面条', '牛奶', '葱', '姜', '蒜'];
 
   /* 食材表里没有的食材怎么办（2026-11-02 定的规则）：
@@ -33,10 +40,10 @@
   function registerXV(n) {
     n = String(n || '').replace(/[（(][^）)]*[）)]/g, '').replace(/\s+/g, '').trim();
     if (!/^[一-龥]{2,8}$/.test(n)) return false;
-    buildVocab(); if (ALIAS[n] || SINGLE[n] || norm(n) === n) return false;
+    buildVocab(); if (ALIAS[n] || SINGLE[n] || norm(n) === n || NOT_ING.test(n) || EXTRA[n]) return false;
     XV.push(n); LS.set('vocabx9', XV); resetCaches(); return true;
   }
-  var NOT_ING = /^(清|热|温|开|凉|冰|纯净)?水$|^适量|^少许|^若干/;
+  var NOT_ING = /^(清|热|温|开|凉|冷|冰|纯净|矿泉|热开|凉白开)?水$|^凉白开$|^冰块$|^适量|^少许|^若干/;
   /* 把任意写法归到规范名：整句相等 > 单字整句相等 > 最长别名包含；找不到返回空串 */
   function norm(s) {
     buildVocab();
@@ -94,7 +101,7 @@
   }
   function have(n) { return P.items[n] || (P.staples.indexOf(n) >= 0 ? { st: 'staple' } : null); }
   /* 菜页的用料行用：这个原始写法在家里有没有。'' 不认得或没记食材（不标），'staple' 基础调料，'have' 有，'miss' 缺 */
-  var EXTRA = {"小公鸡": "鸡肉", "大鹅": "鹅肉", "仔兔": "兔肉", "猪外脊肉": "猪肉", "猪前排": "排骨", "牛盖板肉": "牛肉", "猪大骨头": "排骨", "哈尔滨红肠": "香肠", "虾头虾壳": "虾", "通脊肉": "猪肉", "大里脊": "猪肉", "里脊": "猪肉", "猪前蹄": "猪蹄", "花甲": "蛤蜊", "大骨头": "猪骨", "牛棒骨": "牛骨", "小鸡": "鸡肉", "鸡架": "鸡肉", "护心肉": "猪肉", "肥肉": "猪肉", "猪皮": "猪肉", "鸭子": "鸭肉", "鸭头": "鸭肉", "牛腿肉": "牛肉", "鲜虾": "虾", "活虾": "虾", "猪前肘": "猪肘", "羊骨头": "羊肉", "鸡骨头": "鸡肉", "鸡骨架或鸡叉骨": "鸡肉", "小公鸡或肉食鸡": "鸡肉", "大骨": "猪骨", "新鲜脊骨块": "猪骨", "猪尾巴": "猪肉", "羊血": "羊肉", "中等粗细的葱": "葱", "小毛葱": "葱", "干姜": "姜", "苏子叶": "紫苏", "牛肋排": "牛肉", "薄骨": "排骨", "熟水发牛板筋": "牛肉", "牛板筋": "牛肉", "陈皮": "香料", "香茅草": "香料"}; // 和 build.py 的 EXTRA_ALIAS 保持一致
+  var EXTRA = {"豆皮辣椒": "辣椒", "牛后腿肉": "牛肉", "牛前腿肉": "牛肉", "小公鸡": "鸡肉", "大鹅": "鹅肉", "仔兔": "兔肉", "猪外脊肉": "猪肉", "猪前排": "排骨", "牛盖板肉": "牛肉", "猪大骨头": "排骨", "哈尔滨红肠": "香肠", "虾头虾壳": "虾", "通脊肉": "猪肉", "大里脊": "猪肉", "里脊": "猪肉", "猪前蹄": "猪蹄", "花甲": "蛤蜊", "大骨头": "猪骨", "牛棒骨": "牛骨", "小鸡": "鸡肉", "鸡架": "鸡肉", "护心肉": "猪肉", "肥肉": "猪肉", "猪皮": "猪肉", "鸭子": "鸭肉", "鸭头": "鸭肉", "牛腿肉": "牛肉", "鲜虾": "虾", "活虾": "虾", "猪前肘": "猪肘", "羊骨头": "羊肉", "鸡骨头": "鸡肉", "鸡骨架或鸡叉骨": "鸡肉", "小公鸡或肉食鸡": "鸡肉", "大骨": "猪骨", "新鲜脊骨块": "猪骨", "猪尾巴": "猪肉", "羊血": "羊肉", "中等粗细的葱": "葱", "小毛葱": "葱", "干姜": "姜", "苏子叶": "紫苏", "牛肋排": "牛肉", "薄骨": "排骨", "熟水发牛板筋": "牛肉", "牛板筋": "牛肉", "陈皮": "香料", "香茅草": "香料"}; // 和 build.py 的 EXTRA_ALIAS 保持一致
   function known(raw) {
     var n = String(raw || '').replace(/[（(][^）)]*[）)]/g, '').trim();
     return norm(EXTRA[n] || n);
@@ -114,6 +121,32 @@
     var r = String(raw || '').replace(/[（(][^）)]*[）)]/g, '').trim();
     return known(r) || r;
   };
+  /* 以前“鲜虾”“鸭子”“清水”会登记成不相干的新食材：开 App 时改回规范名 */
+  (function () {
+    var bad = XV.filter(function (x) { return EXTRA[x] || NOT_ING.test(x); }); if (!bad.length) return;
+    XV = XV.filter(function (x) { return bad.indexOf(x) < 0; }); LS.set('vocabx9', XV);
+    bad.forEach(function (x) { var c = EXTRA[x] ? known(x) : ''; if (c && P.items[x] && !P.items[c] && !staple(c)) P.items[c] = P.items[x]; delete P.items[x]; });
+    save(); resetCaches();
+  })();
+  (function () { // 改过食材的菜里存着的旧叫法也换掉，不然永远显示缺
+    var hit = false;
+    Object.keys(FIX).forEach(function (d) { ['main', 'side'].forEach(function (k) { if (!FIX[d][k]) return; FIX[d][k] = FIX[d][k].map(function (x) { var c = EXTRA[x] && known(x); if (c && c !== x) { hit = true; return c; } return x; }).filter(function (x, i, a) { return a.indexOf(x) === i; }); }); });
+    if (hit) { LS.set('tagfix9', FIX); resetCaches(); }
+  })();
+  window.pantryKnow = function (s, exact) { buildVocab(); s = String(s).trim(); return exact ? !!(ALIAS[s] || SINGLE[s] || EXTRA[s]) : !!known(s); };
+  /* “牛肉土豆洋葱”连着写：正好能拆成几样认得的食材才拆，拆不干净就当一样 */
+  window.pantryTiles = function (s) {
+    buildVocab(); if (ALIAS[s] || s.length < 4) return null;
+    var memo = {}; function go(i) { if (i === s.length) return []; if (memo[i] !== undefined) return memo[i]; for (var l = Math.min(6, s.length - i); l >= 2; l--) { var w = s.substr(i, l); if (ALIAS[w]) { var r = go(i + l); if (r) return (memo[i] = [w].concat(r)); } } return (memo[i] = null); }
+    var a = go(0); return a && a.length > 1 ? a : null;
+  };
+  /* 这道菜用到的、家里记着的食材（记一笔时问哪样用完了） */
+  window.pantryUsed = function (name) {
+    var out = [], r = CL[name] && CL[name][Math.min(clPick, CL[name].length - 1)], dt = tagsOf(name);
+    (r ? r.ing.concat(r.sea).map(function (i) { return known(i[0]); }) : dt ? dt.main.concat(dt.side) : []).forEach(function (n) { if (n && P.items[n] && out.indexOf(n) < 0) out.push(n); });
+    return out;
+  };
+  window.pantryTake = function (ns) { ns.forEach(function (n) { delete P.items[n]; }); save(); cache = null; madeChanged = true; };
   window.pantryCat = function (c) { buildVocab(); return CATOF[c] || ''; };
   /* 菜谱里写了、标签没收的用料（可乐、葱花…）：缺了也要说出来 */
   var NOT_FOOD = /水|冰|签|纸|自带|自备|各种|其他|爱吃/, OPTIONAL = /可选|可不|可省|不放也/;
@@ -187,11 +220,12 @@
   var SWEET = { 7: 1, 8: 1, 9: 1, 12: 1 }; // 甜品 烘焙 饮品 腌酱：默认不进“能做什么”
   function root() { return $('pPantry'); }
   function ageText(it) {
-    if (it.st !== 'new') return ST[it.st];
+    if (it.st === 'soon') return '先用它';
+    if (it.st !== 'new') return '';
     var d = Math.floor((Date.now() - (it.at || Date.now())) / 864e5);
     return d <= 0 ? '今天买的' : d + ' 天前买的';
   }
-  function stale(it) { return it.st === 'new' && (Date.now() - (it.at || Date.now())) / 864e5 >= 4; }
+  function stale(it, n) { return it.st === 'new' && (Date.now() - (it.at || Date.now())) / 864e5 >= keepDays(n); }
 
   window.renderPantry = function () {
     var n = names().length, el = root();
@@ -213,7 +247,7 @@
         XV.map(function (n) { return '<span class="xv">' + chip(n) + '<button class="xvdel" data-xvdel="' + E(n) + '" aria-label="删除 ' + E(n) + '">×</button></span>'; }).join('') + '</div></details>';
     }
     $('pBody').innerHTML =
-      '<div class="pant-add"><input id="pIn" placeholder="加一样食材，比如 鸡蛋" enterkeyhint="done" autocomplete="off"><button class="btn primary" data-padd-input>加入</button></div>' +
+      '<div class="pant-add"><input id="pIn" placeholder="买了鸡蛋、牛肉、土豆" enterkeyhint="done" autocomplete="off"><button class="btn primary" data-padd-input>加入</button></div>' +
       '<div class="chips" id="pSug"></div>' +
       '<div class="addas">加入为<div class="st-seg">' + ['new', 'have'].map(function (k) { return '<button data-pas="' + k + '" class="' + (P.addAs === k ? 'on' : '') + '">' + ST[k] + '的</button>'; }).join('') + '</div></div>' +
       '<div id="pOwnBox" hidden><h2 class="block-title">已有的 <small id="pCnt"></small></h2><ul class="own-list" id="pOwn"></ul><button class="more" id="pOwnMore" hidden></button></div>' +
@@ -225,7 +259,7 @@
   }
   function chip(n) { return '<button class="chip ' + (P.items[n] ? 'on' : '') + '" data-padd="' + E(n) + '">' + E(n) + '</button>'; }
   function renderOwn() {
-    var order = { soon: 0, new: 1, have: 2 }, list = names().sort(function (a, b) { return order[P.items[a].st] - order[P.items[b].st] || (P.items[b].at || 0) - (P.items[a].at || 0); });
+    var order = { soon: 0, new: 1, have: 2, ice: 3 }, list = names().sort(function (a, b) { return order[P.items[a].st] - order[P.items[b].st] || (P.items[b].at || 0) - (P.items[a].at || 0); });
     var ul = $('pOwn'); if (!ul) return;
     $('pOwnBox').hidden = !list.length;
     $('pCnt').textContent = list.length ? list.length + ' 样' : '';
@@ -234,8 +268,8 @@
     more.hidden = total <= LIMIT; more.textContent = ownOpen ? '收起' : '展开剩下 ' + (total - LIMIT) + ' 样';
     ul.innerHTML = list.length ? list.map(function (n) {
       var it = P.items[n];
-      return '<li class="own-row"><div class="own-name"><b>' + E(n) + '</b><small class="' + (stale(it) ? 'warn' : '') + '">' + E(ageText(it)) + (stale(it) ? '，别放太久' : '') + '</small></div>' +
-        '<div class="st-seg">' + ['new', 'have', 'soon'].map(function (k) { return '<button data-pst="' + k + '" data-n="' + E(n) + '" class="' + (it.st === k ? 'on ' + k : '') + '">' + ST[k] + '</button>'; }).join('') + '</div>' +
+      return '<li class="own-row"><div class="own-name"><b>' + E(n) + '</b><small class="' + (stale(it, n) ? 'warn' : '') + '">' + E(ageText(it)) + (stale(it, n) ? '，别放太久' : '') + '</small></div>' +
+        '<select class="st-sel ' + it.st + '" data-pst="' + E(n) + '" aria-label="' + E(n) + '的状态">' + ['new', 'have', 'soon', 'ice'].map(function (k) { return '<option value="' + k + '"' + (it.st === k ? ' selected' : '') + '>' + ST[k] + '</option>'; }).join('') + '</select>' +
         '<button class="link-del" data-prm="' + E(n) + '" aria-label="移除 ' + E(n) + '">×</button></li>';
     }).join('') : '';
     var seg = document.querySelector('[data-pv="have"]'); if (seg) seg.textContent = '我的食材 ' + total;
@@ -250,7 +284,7 @@
   }
   function removeItem(n) { delete P.items[n]; save(); cache = null; }
   function typed() {
-    var q = ($('pIn').value || '').trim(), box = $('pSug'); if (!box) return;
+    var q = ($('pIn').value || '').trim().split(/[、,，;；。\s]+/).pop(), box = $('pSug'); if (!box) return;
     if (!q) { box.innerHTML = ''; return; }
     var out = [];
     VOCAB.forEach(function (c) { if (c[0] === '基础调料') return; c[1].forEach(function (it) { if (out.length < 10 && (it[0].indexOf(q) >= 0 || it.some(function (a) { return a.indexOf(q) >= 0; }))) out.push(it[0]); }); });
@@ -258,7 +292,15 @@
   }
   function addTyped() {
     var inp = $('pIn'), q = inp.value.trim(); if (!q) return;
-    var c = norm(q), fresh = false;
+    var many = pantryKnow(q, true) ? [] : splitWords(q);
+    if (many.length > 1) { // 一句话里好几样：认得的都加，认不得的说出来，不乱记
+      var ok = [], no = [];
+      many.forEach(function (w) { var c = known(w.n); if (!c) no.push(w.n); else if (!staple(c) && ok.indexOf(c) < 0) { ok.push(c); add(c); } });
+      inp.value = no.join('、'); typed(); renderOwn(); ok.forEach(syncChips);
+      toast((ok.length ? '加了 ' + ok.length + ' 样：' + ok.join('、') : '没有加新的') + (no.length ? '。没认出：' + no.join('、') : '')); return;
+    }
+    if (many.length) q = many[0].n;
+    var c = known(q), fresh = false;
     if (c && staple(c)) { toast('“' + c + '”是基础调料，默认一直有'); return; }
     var name = c;
     if (!c) {
@@ -309,14 +351,17 @@
       (act.length ? '<p class="cook-act">' + act.join('、') + '<button data-pfc>清除</button></p>' : '') +
       (list.length ? '<ul class="dish-list" id="pRes"></ul><button class="more" id="pMore" hidden>再看 60 道</button>' : '<div class="empty"><b>暂时没有匹配的菜</b>' + (kind ? '换一种主料，或者点“不限主料”看看。' : act.length ? '清除上面的筛选再看看。' : '多记几样食材，或者看看“差一两样”缺什么。') + '</div>');
     $('pKinds').scrollLeft = kindX;
-    if (list.length) paint(list);
+    if (list.length) paint(fold(list));
   }
   function rowHTML(m) {
     var used = m.used.map(function (n) { var it = P.items[n]; return E(n) + (it && it.st !== 'have' ? '·' + ST[it.st] : ''); }).join('、');
     var miss = m.missM.concat(m.missS.map(function (n) { return n; }));
-    return '<li><button class="dish-row match" data-open="' + E(m.d.name) + '">' + artRow(m.d.name) + '<span class="m-main"><b>' + E(m.d.name) + '</b>' + '<span class="m-sub">' + [hasCl(m.d.name) ? clMeta(m.d.name).replace(' · ', '，') : howRank(m.d) === 1 ? '有做法链接' : '', m.used.length ? '用到' + m.used.map(E).join('、') : ''].filter(Boolean).join('，') + '</span>' +
+    return '<li><button class="dish-row match" data-open="' + E(m.d.name) + '">' + artRow(m.d.name) + '<span class="m-main"><b>' + E(m.d.name) + (m.sim ? '<i class="also">还有 ' + m.sim + ' 种差不多的</i>' : '') + '</b><span class="m-sub">' + [hasCl(m.d.name) ? clMeta(m.d.name).replace(' · ', '，') : howRank(m.d) === 1 ? '有做法链接' : '', m.used.length ? '用到' + m.used.map(E).join('、') : ''].filter(Boolean).join('，') + '</span>' +
       (m.missM.length + m.missS.length ? '<span class="m-miss">还差 ' + m.missM.concat(m.missS).map(E).join('、') + '</span>' : '') + '</span>' +
       '<span class="pct ' + (m.gap ? '' : 'full') + '">' + (m.gap ? '差 ' + m.gap + ' 样' : '齐了') + '</span></button></li>';
+  }
+  function fold(list) { // 鸡蛋羹、蒸蛋羹、水蒸蛋只占一行，其余的在菜页底下“差不多的做法”里
+    var seen = {}; return list.filter(function (m) { var n = m.d.name; if (seen[n]) return false; m.sim = 0; similarOf(n).forEach(function (x) { if (!seen[x]) { seen[x] = 1; m.sim++; } }); return true; });
   }
   function paint(list) {
     var ul = $('pRes'), more = $('pMore'), n = 0;
@@ -356,6 +401,7 @@
     var fixBtn = '<button class="btn" data-act="fixTags">' + (dt && dt.main.length ? '改食材' : '设置食材') + '</button>';
     if (!dt || !dt.main.length) return '<div class="section-head"><h3>食材够吗</h3></div><p class="small">这道菜还没有食材信息，设置后就能按你的食材推荐。</p><div class="btn-row">' + fixBtn + '</div>';
     if (!names().length) return '<div class="section-head"><h3>食材够吗</h3></div><p class="small">先在“食材”页记下家里有什么，这里就能告诉你够不够。</p><div class="btn-row">' + fixBtn + '</div>';
+    if (r && !FIX[name]) return '<div class="btn-row">' + fixBtn + '</div>'; // 上面的用料行已经标了有和缺
     var m = matchDish(dt, name, r);
     function rows(ns, miss, side) {
       return ns.concat(miss.filter(function (n) { return ns.indexOf(n) < 0; })).map(function (n) { return line(n, side); }).join('');
@@ -376,7 +422,7 @@
     var fresh = [];
     String(s).split(/[、,，;；\s]+/).forEach(function (x) {
       if (!x) return;
-      var c = norm(x);
+      var c = known(x);
       if (!c) { if (/^[一-龥]{2,8}$/.test(x)) { fresh.push(x); c = x; } else { bad.push(x); return; } } // 表里没有的中文词：保存时登记成“我加的食材”
       if (staple(c)) return; if (out.indexOf(c) < 0) out.push(c);
     });
@@ -396,37 +442,39 @@
     if (m.bad.length || s.bad.length) { err.textContent = '“' + m.bad.concat(s.bad).join('、') + '”不像食材名，请写 2 到 8 个汉字。'; return; }
     m.fresh.concat(s.fresh).forEach(registerXV);
     FIX[curDish] = { main: m.out, side: s.out.filter(function (x) { return m.out.indexOf(x) < 0; }) };
-    LS.set('tagfix9', FIX); delete DT[curDish]; cache = null; closeModal(); renderSheet(); toast('已保存这道菜的食材');
+    LS.set('tagfix9', FIX); delete DT[curDish]; cache = null; madeChanged = true; closeModal(); renderSheet(); toast('已保存这道菜的食材');
   };
-  ACTS.fxReset = function () { delete FIX[curDish]; LS.set('tagfix9', FIX); delete DT[curDish]; cache = null; closeModal(); renderSheet(); toast('已恢复原来的食材'); };
+  ACTS.fxReset = function () { delete FIX[curDish]; LS.set('tagfix9', FIX); delete DT[curDish]; cache = null; madeChanged = true; closeModal(); renderSheet(); toast('已恢复原来的食材'); };
   ACTS.needAdd = function () {
     if (!lastMiss.length) return;
-    shop.push({ name: curDish + '（缺的）', mult: 1, items: lastMiss.map(function (n) { return [n, '']; }) });
-    saveShop(); toast('已把缺的 ' + lastMiss.length + ' 样加入清单');
+    shopPut(curDish + '（缺的）', lastMiss.map(function (n) { return [n, '']; }), '缺的 ' + lastMiss.length + ' 样');
   };
   /* 清单里勾选的 = 买回来了，放进食材（刚买），并从清单里拿掉 */
   ACTS.shopToPantry = function () {
-    var moved = 0, keep = [];
+    var moved = 0, keep = [], got = [], back = shopSnapshot(), backBuy = buySnapshot(), wasP = JSON.stringify(P.items);
     shop.forEach(function (g) {
       var rest = [];
       (g.items || []).forEach(function (it) {
         if (!shopDone.has(it[2])) { rest.push(it); return; }
+        if (!needBuy(it)) return; // 水、冰块、牙签不算食材
         var c = known(it[0]);
         if (c && staple(c)) return;
         var raw = String(it[0]).replace(/[（(][^）)]*[）)]/g, '').trim();
         if (!c) registerXV(raw); // 清单里买回来的、食材表里没有的：登记成我加的食材
-        if (add(c || raw, 'new')) moved++;
+        var nm = c || raw; if (P.items[nm]) { P.items[nm] = { st: 'new', at: Date.now() }; save(); cache = null; } // 家里原来就有的，重新算作刚买
+        if (add(nm, 'new')) moved++; if (got.indexOf(nm) < 0) got.push(nm);
       });
       if (rest.length) { g.items = rest; keep.push(g); }
     });
     shop = keep; shopDone = new Set(); saveShop(); renderShop();
-    toast(moved ? '已把 ' + moved + ' 样放进食材（刚买）' : '勾选的都是基础调料，没有新增');
+    countBuy(got);
+    toastUndo(got.length ? '已把 ' + got.length + ' 样放进食材（刚买）' : '勾选的都是基础调料，没有新增', function () { P.items = JSON.parse(wasP); save(); cache = null; backBuy(); back(); });
   };
 
   /* ---------- 首页入口卡（只数一数，不做匹配计算，免得首页变慢） ---------- */
   /* 首页“今晚可以做这三道”：只看有做法的菜（五百来道，开首页时现算），快坏的先用 */
   var tonAt = 0, tonKey = '';
-  function urgent(n) { var it = P.items[n]; return !!it && (it.st === 'soon' || stale(it)); }
+  function urgent(n) { var it = P.items[n]; return !!it && (it.st === 'soon' || stale(it, n)); }
   function tonight() {
     var day = 864e5, pool = [];
     ALL.forEach(function (d) {
@@ -496,8 +544,7 @@
     }
     if (t.closest('[data-padd-input]')) { addTyped(); return; }
     if ((el = t.closest('[data-pas]'))) { P.addAs = el.getAttribute('data-pas'); save(); el.parentNode.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === el); }); return; }
-    if ((el = t.closest('[data-pst]'))) { var k = el.getAttribute('data-pst'), nn = el.getAttribute('data-n'); if (P.items[nn]) { P.items[nn].st = k; if (k === 'new') P.items[nn].at = Date.now(); save(); cache = null; renderOwn(); } return; }
-    if ((el = t.closest('[data-prm]'))) { var rn = el.getAttribute('data-prm'); removeItem(rn); renderOwn(); syncChips(rn); return; }
+    if ((el = t.closest('[data-prm]'))) { var rn = el.getAttribute('data-prm'); var old = P.items[rn]; removeItem(rn); renderOwn(); syncChips(rn); toastUndo('已拿掉' + rn, function () { P.items[rn] = old; save(); cache = null; renderOwn(); syncChips(rn); }); return; }
     if ((el = t.closest('[data-pstaple]'))) { var sn = el.getAttribute('data-pstaple'), i = P.staples.indexOf(sn); if (i >= 0) P.staples.splice(i, 1); else P.staples.push(sn); save(); DT = {}; cache = null; el.classList.toggle('on', i < 0); var s = document.querySelector('.staples summary'); if (s) s.textContent = '默认一直有的调料 ' + P.staples.length + ' 样'; return; }
     if ((el = t.closest('[data-xvdel]'))) {
       var xn = el.getAttribute('data-xvdel'); XV = XV.filter(function (x) { return x !== xn; }); LS.set('vocabx9', XV); delete P.items[xn]; save(); resetCaches(); renderHave();
@@ -518,6 +565,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     var r = root();
     r.addEventListener('click', onClick);
+    r.addEventListener('change', function (e) { var nn = e.target.getAttribute('data-pst'), k = e.target.value; if (nn && P.items[nn]) { P.items[nn].st = k; if (k === 'new') P.items[nn].at = Date.now(); save(); cache = null; renderOwn(); } });
     r.addEventListener('input', function (e) { if (e.target.id === 'pIn') typed(); });
     r.addEventListener('keydown', function (e) { if (e.target.id === 'pIn' && e.key === 'Enter') { e.preventDefault(); addTyped(); } });
   });
