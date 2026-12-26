@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612261736,
+  "version": 202612261822,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612261736.txt",
-  "sha256": "c6af09eff1ca8ee162eb190c09fa8c7490227fd6ab8d322b5a124576f69a33f7",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612261822.txt",
+  "sha256": "490d3e71ba595cb3aca2fbd00de02266433bb171ec50b3dda5b8236213eaabf3",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 53450254,
-  "notes": "补齐 187 道菜的照片；枣庄炒鸡的豆皮辣椒不再当成千张"
+  "size": 53474949,
+  "notes": "搜索认错别字、拼音和口语；用料写适量的补上估的参考量"
  }
 }
