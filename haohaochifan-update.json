@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612270825,
+  "version": 202612270834,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612270825.txt",
-  "sha256": "aaf9aa50b8dae8058df6639c8e4ed9309657ab5867da3a281cbcbd1406180c34",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612270834.txt",
+  "sha256": "b53ae2b99be9cf89daa6f077d6f5f829fcf4233a19a763cafdb341bc1a37e729",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 53485838,
-  "notes": "搜索听得懂“不要、不想吃、或者”；做饭时每步用量更准；清单保留“约”；改了约 30 处估的用量"
+  "size": 53488613,
+  "notes": "一周每顿有正经主菜，可加一道素的；要隔夜的菜标清楚；清单绿豆粉、馄饨皮照原名；修好一周页蛋白的长小数"
  }
 }

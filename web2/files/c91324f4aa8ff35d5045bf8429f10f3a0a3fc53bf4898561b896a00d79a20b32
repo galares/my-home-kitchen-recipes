@@ -160,7 +160,7 @@ function variants(t) {
 }
 function isSubseq(q, s) { var i = 0; for (var j = 0; j < s.length && i < q.length; j++) if (s[j] === q[i]) i++; return i === q.length; }
 /* 只搜一个字时别被别的词带跑：“鱼”不是鱼香茄子，“鸡”不是鸡蛋羹；这些排到最后，不藏 */
-var NOT_IT = { '鱼': /鱼香/g, '鸡': /鸡(?=蛋|精|尾酒)/g, '鸭': /鸭(?=蛋)/g, '牛': /牛(?=奶|油|轧|角|蒡|肝菌|至)|蜗牛/g, '羊': /羊(?=奶|肚菌|羹|角)/g, '虾': /虾(?=酱|条|片)/g };
+var NOT_IT = { '鱼': /鱼香(?!菇|菜|芋|干)/g, '鸡': /鸡(?=蛋|精|尾酒)/g, '鸭': /鸭(?=蛋)/g, '牛': /牛(?=奶|油|轧|角|蒡|肝菌|至)|蜗牛/g, '羊': /羊(?=奶|肚菌|羹|角)/g, '虾': /虾(?=酱|条|片)/g };
 function searchDishes(q) {
   var tokens = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!tokens.length) return [];
@@ -331,12 +331,14 @@ function artRow(name) { return art(name) || (CL[name] ? '<span class="art no-ph"
 /* 菜页顶上的三格：用时、难度、份量 */
 function factsHTML(name) {
   var r = CL[name] && CL[name][Math.min(clPick, CL[name].length - 1)]; if (!r) return '';
-  var m = clMeta(name, r).split(' · '), sv = (r.serves || '').replace(/^约/, '');
+  var m = clMeta(name, r, true).split(' · '), sv = (r.serves || '').replace(/^约/, '');
   return '<dl class="facts">' + [['用时', m[0]], ['难度', m[1]], ['份量', sv && sv.length <= 8 ? sv : '']].filter(function (x) { return x[1]; }).map(function (x) { return '<div><dd>' + E(x[1]) + '</dd><dt>' + x[0] + '</dt></div>'; }).join('') + '</dl>';
 }
 /* 右侧两行：用时在上、难度在下 */
 function clSide(n) { var m = clMeta(n).split(' · '); return m[1] ? '<span class="tm2">' + m[0] + '<i>' + m[1] + '</i></span>' : ''; }
-function clMeta(n, r) { r = r || typeof CUNLV !== 'undefined' && CUNLV[n] && CUNLV[n][0]; if (!r) return ''; var m = r.min, t = m >= 60 ? (Math.floor(m / 60) + '小时' + (m % 60 ? m % 60 + '分' : '')) : m + '分钟'; return (r.est ? '约' : '') + t + ' · ' + ['', '简单', '中等', '费工'][r.lv]; }
+/* 按用时筛选、排序用：要隔夜的不算快 */
+function clWait(r) { return r.pre ? Math.max(r.min, 1440) : r.min; }
+function clMeta(n, r, own) { r = r || typeof CUNLV !== 'undefined' && CUNLV[n] && CUNLV[n][0]; if (!r) return ''; if (r.pre && !own) return '要提前准备 · ' + ['', '简单', '中等', '费工'][r.lv]; var m = r.min, t = m >= 60 ? (Math.floor(m / 60) + '小时' + (m % 60 ? m % 60 + '分' : '')) : m + '分钟'; return (r.est ? '约' : '') + t + ' · ' + ['', '简单', '中等', '费工'][r.lv]; }
 var browse = { mode: 'type', pick: null, clBy: 'ingr', lv: 0, tm: 0, sort: '', nm: 0 };
 var CL_ING = INGR.slice(0, 21).concat([['其他', /./]]); // 村驴按食材分：看每道菜的主料（TAGS 竖线前），不匹配任何一组的进“其他”
 function isCun(n) { return !!CL[n] && CL[n].some(function (r) { return !r.by; }); } // 村驴自己的做法；带 by 的是别的来源（GPT 整理、其他博主），不算进村驴
@@ -366,9 +368,9 @@ function renderBrowse() {
     if (browse.mode !== 'cunlv') { items = howFirst(items); howN = '，前 ' + items.filter(hasHow).length + ' 道有做法'; if (!items.some(hasHow)) howN = '，都要去外面搜做法'; }
     if (browse.mode === 'cunlv') {
       var tot = items.length;
-      items = items.filter(function (d) { var r = CL[d.name][0]; return (!browse.lv || r.lv === browse.lv) && (!browse.tm || r.min <= browse.tm) && (!browse.nm || !madeN(d.name)); });
-      if (browse.sort === 'easy') items.sort(function (a, b) { return CL[a.name][0].lv - CL[b.name][0].lv || CL[a.name][0].min - CL[b.name][0].min; });
-      if (browse.sort === 'fast') items.sort(function (a, b) { return CL[a.name][0].min - CL[b.name][0].min; });
+      items = items.filter(function (d) { var r = CL[d.name][0]; return (!browse.lv || r.lv === browse.lv) && (!browse.tm || clWait(r) <= browse.tm) && (!browse.nm || !madeN(d.name)); });
+      if (browse.sort === 'easy') items.sort(function (a, b) { return CL[a.name][0].lv - CL[b.name][0].lv || clWait(CL[a.name][0]) - clWait(CL[b.name][0]); });
+      if (browse.sort === 'fast') items.sort(function (a, b) { return clWait(CL[a.name][0]) - clWait(CL[b.name][0]); });
       var bt = function (grp, arr, cur) { return arr.map(function (x) { return '<button data-act="clF" data-g="' + grp + '" data-v="' + x[0] + '" class="' + (String(cur) === String(x[0]) ? 'on' : '') + '">' + x[1] + '</button>'; }).join(''); };
       bar = '<div class="clbar"><div class="st-seg">' + bt('lv', [[1, '简单'], [2, '中等'], [3, '费工']], browse.lv) + '</div><div class="st-seg">' + bt('tm', [[30, '≤30分'], [60, '≤1小时']], browse.tm) + '</div><div class="st-seg">' + bt('sort', [['easy', '最简单'], ['fast', '最快']], browse.sort) + '</div><div class="st-seg">' + bt('nm', [[1, '没做过的']], browse.nm) + '</div></div>';
       var cnt = (items.length === tot ? tot : items.length + ' / ' + tot);
@@ -646,7 +648,7 @@ function saveShop() { syncShop(true); }
 var shopView = LS.get('shopView9', 'merge'), shopMergedKeys = [];
 var SHOP_ORDER = ['肉类', '海鲜', '蛋奶豆', '蔬菜', '菌菇', '主食', '水果干货', '烘焙饮品', '特色调料', '', '基础调料'];
 /* 合并时用哪个名字。规范名是一大类的（香料、辣酱、酵母归在泡打粉里……）照原名列，免得买错；自己写的也照原话 */
-var PREFIX = /^[^：（(]{1,8}：/, LOOSE = ['香料', '香草', '辣酱', '泡打粉', '芝麻酱', '甜面酱', '豆瓣酱', '酱油', '醋', '贝类', '鱼', '杂菌', '坚果', '面粉', '糖', '料酒', '白酒', '食用油'];
+var PREFIX = /^[^：（(]{1,8}：/, LOOSE = ['香料', '香草', '辣酱', '泡打粉', '芝麻酱', '甜面酱', '豆瓣酱', '酱油', '醋', '贝类', '鱼', '杂菌', '坚果', '面粉', '糖', '料酒', '白酒', '食用油', '面条', '饺子皮'];
 function shopKey(raw, mine) {
   if (!window.pantryCanon) return raw;
   var r = String(raw).replace(PREFIX, '').replace(/[（(][^）)]*[）)]/g, '').trim() || String(raw), c = pantryCanon(r);
@@ -673,9 +675,9 @@ function mergeShop() { // 所有组的用料按规范名合并：同名同单位
       var src = g.name.replace(/（缺的）$/, '');
       if (src !== '我加的' && e.from.indexOf(src) < 0) e.from.push(src);
       if (String(it[1] || '').trim()) e.raw.push(String(it[1]).trim());
-      var p = window.clParseAmt ? clParseAmt(it[1]) : null;
-      if (p) { var a = e.amts.filter(function (x) { return x.unit === p.unit; })[0]; if (a) a.v += p.v; else e.amts.push({ v: p.v, unit: p.unit }); }
-      else if (String(it[1] || '').trim() && (window.clRange && clRange(it[1]) || e.vague.indexOf(String(it[1]).trim()) < 0)) e.vague.push(String(it[1]).trim());
+      var opt = /可选|可不|可省|不放也/.test(it[1] || ''), about = /约/.test(it[1] || ''), p = window.clParseAmt && !opt ? clParseAmt(it[1]) : null; // 可选的单列，不加进必买的量
+      if (p) { var a = e.amts.filter(function (x) { return x.unit === p.unit; })[0]; if (a) { a.v += p.v; a.about = a.about || about; } else e.amts.push({ v: p.v, unit: p.unit, about: about }); }
+      else if (String(it[1] || '').trim() && (opt || window.clRange && clRange(it[1]) || e.vague.indexOf(String(it[1]).trim()) < 0)) e.vague.push(String(it[1]).trim());
     });
   });
   return order.map(function (c) { return map[c]; });
@@ -684,6 +686,7 @@ function mergedAmt(e) {
   // 有克数的（写在括号里的也算）按克加，“适量”之类跟在后面只写一次；另有论勺论个、换不成克的，就照旧分开列。
   var g = 0, n = 0, about = false, rest = [], mixed = false;
   e.raw.forEach(function (x) {
+    if (/可选|可不|可省|不放也/.test(x)) { rest.push(x); return; }
     var v = clGrams(x);
     if (v !== null) { g += v; n++; if (/约/.test(x)) about = true; return; }
     if (clParseAmt(x)) mixed = true;
@@ -691,7 +694,7 @@ function mergedAmt(e) {
     if (clRange(x) || rest.indexOf(x) < 0) rest.push(x);
   });
   if (n > 1 && !mixed) return [(about ? '约' : '') + clFmt(g) + '克'].concat(rest).join('＋');
-  var s = e.amts.map(function (a) { return clFmt(a.v) + a.unit; });
+  var s = e.amts.map(function (a) { return (a.about ? '约' : '') + clFmt(a.v) + a.unit; });
   e.vague.forEach(function (v) { s.push(v); });
   return s.join('＋');
 }

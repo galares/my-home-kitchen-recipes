@@ -208,14 +208,18 @@
   }
 
   /* 差的蛋白用早餐补：鸡蛋一个约 7 克，Magerquark（脱脂奶酪）每 100 克约 12 克 */
-  function breakfast(gap) {
+  function breakfast(gap, room) { // room：离热量目标还剩多少，超了就不劝加餐
     if (gap < 8) return '';
-    var egg = gap < 20 ? Math.ceil(gap / 7) : 3, q = Math.min(500, Math.max(0, Math.round((gap - egg * 7) / 15) * 125)), rest = Math.round(gap - egg * 7 - q * .12);
+    if (room !== undefined && room < 80) return '热量已经够了，想补蛋白就换几道低脂的菜。';
+    var egg = gap < 20 ? Math.ceil(gap / 7) : 3, q = Math.min(500, Math.max(0, Math.round((gap - egg * 7) / 15) * 125));
+    if (room !== undefined) { egg = Math.min(egg, Math.floor(room / 75)); q = Math.min(q, Math.max(0, Math.floor((room - egg * 75) / 85) * 125)); }
+    var rest = Math.round(gap - egg * 7 - q * .12);
     return '早餐吃 ' + egg + ' 个鸡蛋' + (q ? '、' + q + ' 克脱脂奶酪（Magerquark）' : '') + '，能补约 ' + Math.round(egg * 7 + q * .12) + ' 克' + (rest > 8 ? '，还差约 ' + rest + ' 克' : '') + '。';
   }
   function clProLine() { // 村驴的菜：只有大多数估得出时才算平均
-    var sum = 0, no = 0, all = 0;
-    plan.days.forEach(function (d) { d.meals.forEach(function (m) { m.slots.forEach(function (s) { all++; var g = proN(s.name); if (g) sum += g; else no++; }); }); });
+    var sum = 0, no = 0, all = 0, gap = 0;
+    plan.days.forEach(function (d) { d.meals.forEach(function (m) { if (!m.slots.length) gap++; m.slots.forEach(function (s) { if (s.side) { sum += proN(s.name); return; } all++; var g = proN(s.name) || macroOf(s.name).protein; if (g) sum += g; else no++; }); }); });
+    if (all && gap) return '有 ' + gap + ' 顿还空着，先不算蛋白。排不满的话，把用时、难度或蛋白的条件放宽些。';
     return !all || no > all * .25 ? '' : '每人每天蛋白约 ' + Math.round(sum / plan.days.length) + ' 克（目标 ' + settings.protein + ' 克' + (no ? '，有 ' + no + ' 道估不出' : '') + '）。' + breakfast(settings.protein - sum / plan.days.length);
   }
   function renderSummary() {
@@ -225,11 +229,11 @@
     if (!plan) { el.textContent = ''; return; }
     if (plan.cl) { el.textContent = clProLine(); el.hidden = !el.textContent; if ($('wkGap')) $('wkGap').textContent = '这一周是用村驴的菜排的，按家里食材、用时和难度挑，没有营养估算。'; if ($('wkDeNote')) $('wkDeNote').textContent = ''; return; }
     var tot = { kcal: 0, protein: 0, carb: 0, fat: 0 };
-    plan.days.forEach(function (d) { var t = dayTotals(d); tot.kcal += t.kcal; tot.protein += t.protein; tot.carb += t.carb; tot.fat += t.fat; });
+    plan.days.forEach(function (d) { var t = dayTotals(d); tot.kcal += t.kcal; tot.protein += t.protein; tot.carb += t.carb; tot.fat += t.fat; d.meals.forEach(function (m) { m.slots.forEach(function (s) { if (isClSlot(s)) tot.protein += proN(s.name); }); }); });
     var n = plan.days.length || 1;
     var snack = plan.days.some(function (d) { return d.meals.some(function (m) { return m.label === '加餐' && m.slots.length; }); });
     var meals = snack ? '三餐（含加餐）' : '两餐';
-    el.textContent = '日均 ' + Math.round(tot.kcal / n) + ' 千卡，蛋白 ' + Math.round(tot.protein / n) + ' 克（目标 ' + settings.protein + ' 克）。' + breakfast(settings.protein - tot.protein / n);
+    el.textContent = '日均 ' + Math.round(tot.kcal / n) + ' 千卡，蛋白 ' + Math.round(tot.protein / n) + ' 克（目标 ' + settings.protein + ' 克）。' + breakfast(settings.protein - tot.protein / n, settings.kcal - tot.kcal / n);
     var gap = $('wkGap');
     if (gap) {
       var gapP = settings.protein - tot.protein / n;
@@ -286,7 +290,7 @@
           var cl = isClSlot(s), r = cl ? null : recipe(s.name);
           var m = r && macroOf(s.name);
           var di2 = (window.DEShop && r) ? DEShop.info(r) : null;
-          var sub = hasNut(r) ? Math.round(m.kcal) + ' 千卡，蛋白 ' + Math.round(m.protein) + ' 克' : ((typeof clMeta === 'function' && clMeta(s.name)) || '').replace(' · ', '，') + (cl && proN(s.name) ? '，每人蛋白约 ' + proN(s.name) + ' 克' : '');
+          var sub = hasNut(r) ? Math.round(m.kcal) + ' 千卡，蛋白 ' + Math.round(m.protein) + ' 克' : ((typeof clMeta === 'function' && clMeta(s.name)) || '').replace(' · ', '，') + (cl && proN(s.name) ? '，每人蛋白约 ' + Math.round(proN(s.name)) + ' 克' : '');
           var pic = !plan.cl ? '' : art(s.name) || '<span class="art no-ph">' + icon('bowl') + '</span>'; // 营养版多数没照片，整列不放图，免得有的缩进有的不缩
           return '<div class="week-slot' + (pic ? ' has-ph' : '') + '">' + pic +
             '<button class="week-open" data-open="' + encodeURIComponent(s.name) + '" aria-label="查看 ' + E(s.name) + '"><span>' + E(s.name) + '</span><span class="week-sub">' + E(sub) + (di2 && di2.tier !== 'A' ? '<i class="week-de">要去亚洲店买</i>' : '') + '</span></button>' +
@@ -306,7 +310,8 @@
     var chips = function (key, arr) {
       return arr.map(function (x) { return '<button class="chip ' + ((settings[key] || 0) === x[0] ? 'on' : '') + '" data-wkcl="' + key + '" data-v="' + x[0] + '">' + x[1] + '</button>'; }).join('');
     };
-    return '<p class="wk-line">按家里记的食材挑，快吃掉的先用，不重样。</p>' +
+    return '<p class="wk-line">按家里记的食材挑，快吃掉的先用，不重样。每顿的主菜是荤菜、蛋豆腐或能当饭的主食。</p>' +
+      '<div class="chips">' + chips('clNum', [[0, '每顿一道'], [1, '主菜加一道素的']]) + '</div>' +
       '<div class="chips">' + chips('clLv', [[0, '难度不限'], [1, '只要简单'], [2, '最多中等']]) + '</div>' +
       '<div class="chips">' + chips('clTm', [[0, '用时不限'], [30, '30分钟内'], [60, '1小时内']]) + '</div>' +
       '<div class="chips">' + chips('clPro', [[0, '蛋白不限'], [25, '每顿 25 克蛋白以上']]) + '</div>' +
@@ -322,22 +327,38 @@
     return rows.length ? '<h2 class="block-title">今天排了</h2><ul class="dish-list" id="wkToday">' + rows.join('') + '</ul>' : '';
   };
   function proN(n) { var p = window.proteinOf && proteinOf(CUNLV[n] && CUNLV[n][0]); return p ? p.per : 0; }
-  function clPickDish(used, prevMain, rank) { // 按匹配度、快吃的、随机挑一道；used 里的不再挑
+  /* 能单独当一顿的主菜；老虎菜、蛋羹、清汤这类只当配菜 */
+  function isMeal(n) {
+    var r = CUNLV[n][0], main = ((TAGS[n] || '').split('|')[0] || '').split(',');
+    if (r.cat === '主食') return !/^(蒸馒头|万用饺子馅|筋饼|绸缎大饼|发面千层饼|椰浆八宝饭)$/.test(n);
+    if (r.cat === '面点') return !/蛋糕|桃酥|葱香花卷|手抓饼|山药小饼|麻酱烧饼/.test(n);
+    if (/羹|鸡爪|炸串|酥肉|猪血/.test(n)) return false;
+    var meat = window.pantryKinds && pantryKinds(n).some(function (k) { return k !== 'veg'; });
+    return r.cat === '热菜' ? meat || /^(鸡蛋|豆腐)$/.test(main[0]) || main.indexOf('鸡蛋') >= 0 : r.cat === '汤羹' && meat;
+  }
+  function isSide(n) { // 配菜：素的、一小时内、不用提前备
+    var r = CUNLV[n][0], ks = window.pantryKinds ? pantryKinds(n) : [];
+    return /^(热菜|凉菜|汤羹)$/.test(r.cat) && ks.length === 1 && ks[0] === 'veg' && clWait(r) <= 60 && !/^(面条|粉丝|米饭|饼|油条)/.test(TAGS[n] || '');
+  }
+  function mains(n) { return ((TAGS[n] || '').split('|')[0] || '').split(',').filter(Boolean); }
+  function clPickDish(used, prevMain, rank, side) { // side：给哪道主菜配素的，不给就是挑主菜
+    var with0 = side ? mains(side) : []; // 按匹配度、快吃的、随机挑一道；used 里的不再挑
     var best = null, bs = -1;
     Object.keys(CUNLV).forEach(function (n) {
       if (used.has(n)) return;
       var r = CUNLV[n][0];
+      if (r.by || CL_KINDS.indexOf(r.cat) < 0 || !(side ? isSide(n) : isMeal(n))) return; // 带 by 的不是村驴的
       if (typeof sameDish === 'function' && Array.from(used).some(function (u) { return sameDish(n, u); })) return; // 鸡蛋羹、蒸蛋羹是同一道，别一周排两回
-      if (r.by || CL_KINDS.indexOf(r.cat) < 0) return; // 带 by 的不是村驴的
       if (settings.clLv && r.lv > settings.clLv) return;
-      if (settings.clTm && r.min > settings.clTm) return;
-      if (settings.clPro && proN(n) < settings.clPro) return;
+      if (settings.clTm && clWait(r) > settings.clTm) return;
+      if (settings.clPro && !side && proN(n) < settings.clPro) return;
       var m = rank && rank[n];
       var sc = (m ? m.pct + m.soon * 15 + m.nw * 5 + (m.can ? 20 : 0) : rank ? 0 : 40) + Math.random() * 30;
       var mn = mainOf(n), same = mn ? Array.from(used).filter(function (u) { return mainOf(u) === mn; }).length : 0;
       if (prevMain && mn === prevMain) sc -= 60; // 连着两餐别总是同一种主料
       sc -= same * same * 18; // 一周里同一种主料出现越多次，越往后排
-      if (r.cat === '热菜' || r.cat === '主食' || r.cat === '面点') sc += 6;
+      if (side) sc -= r.min / 3 + (mains(n).some(function (x) { return with0.indexOf(x) >= 0; }) ? 90 : 0); // 主菜有土豆就别再配土豆
+      else if (r.cat === '热菜' || r.cat === '主食' || r.cat === '面点') sc += 6; // 配菜挑省事的
       if (typeof madeN === 'function') sc += madeN(n) ? -4 * Math.min(madeN(n), 3) : 12; // 没做过的优先
       if (sc > bs) { bs = sc; best = n; }
     });
@@ -352,6 +373,8 @@
       labels.forEach(function (lab) {
         var n = clPickDish(used, prev, rank), slots = [];
         if (n) { used.add(n); slots.push({ kind: 'cl', name: n }); prev = mainOf(n); }
+        var v = n && settings.clNum ? clPickDish(used, mainOf(n), rank, n) : null;
+        if (v) { used.add(v); slots.push({ kind: 'cl', name: v, side: 1 }); }
         meals.push({ label: lab, slots: slots });
       });
       days.push({ day: DAYS[d], meals: meals });
@@ -380,7 +403,7 @@
     if (plan.cl || isClSlot(slot)) {
       var used0 = new Set();
       plan.days.forEach(function (d) { d.meals.forEach(function (m) { m.slots.forEach(function (s) { used0.add(s.name); }); }); });
-      var nn = clPickDish(used0, '', window.pantryRank ? pantryRank() : null);
+      var nn = clPickDish(used0, '', window.pantryRank ? pantryRank() : null, slot.side && plan.days[di].meals[mi].slots[0].name);
       if (nn) { slot.name = nn; slot.kind = 'cl'; touch(); save(); renderAll(); } else if ($('wkStatus')) $('wkStatus').textContent = '没有更多符合条件的村驴菜了，放宽一下难度或用时。';
       return;
     }
@@ -518,7 +541,7 @@
     });
     $('wkGen').onclick = function () { touch(); applySettingsFromForm(); regenerate(); };
     $('wkReset').onclick = function () {
-      settings = Object.assign({}, DEF, { clLv: settings.clLv, clTm: settings.clTm, clPro: settings.clPro }); // 只恢复目标，已排好的菜不动
+      settings = Object.assign({}, DEF, { clLv: settings.clLv, clTm: settings.clTm, clPro: settings.clPro, clNum: settings.clNum }); // 只恢复目标，已排好的菜不动
       save();
       $('wkKcal').value = settings.kcal; $('wkProtein').value = settings.protein;
       $('wkCarb').value = settings.carb; $('wkFat').value = settings.fat;

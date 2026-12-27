@@ -57,6 +57,7 @@ h1,h2,h3{font-family:var(--sans);font-weight:500;margin:0}
 .dish-row .also{display:block;font:400 var(--f1)/1.5 var(--sans);color:var(--muted)}
 .dish-row .has{color:var(--accent);font-weight:600}
 .dish-row .heart{color:var(--tomato)}
+#favList .heart{display:none}
 .search-all{display:block;width:100%;margin:14px 0 4px;padding:13px 16px;border-radius:12px;background:var(--rim-soft);text-align:left;font-size:var(--f3);overflow-wrap:anywhere}
 .search-all b{font-family:var(--sans);font-size:var(--f4);font-weight:500}
 .count{color:var(--muted);font-size:var(--f2);margin:12px 2px 2px}
@@ -483,6 +484,7 @@ h1,h2,h3,.block-title,.section h4,.empty b,h4.sub,.search-all b,.cl-h{font-famil
 .ing-act button{min-height:44px;color:var(--accent);font-size:var(--f2)}
 .ck-use{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 0;font-size:var(--f4);line-height:1.5;color:var(--muted)}
 .ck-use b{color:var(--text);font-weight:600}
+.ck-use b.est{color:var(--muted);font-weight:400}
 .resume{display:flex;align-items:center;margin:14px 0 0;border-radius:12px;background:var(--rim);color:var(--on-accent)}
 .resume button:first-child{flex:1;min-width:0;padding:12px 14px;text-align:left}
 .resume b{display:block;font-size:var(--f3);font-weight:600}.resume span{font-size:var(--f2);opacity:.9}

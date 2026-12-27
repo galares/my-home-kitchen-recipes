@@ -104,6 +104,7 @@
   var EXTRA = {"豆皮辣椒": "辣椒", '牛筋面': '面条', "牛后腿肉": "牛肉", "牛前腿肉": "牛肉", "小公鸡": "鸡肉", "大鹅": "鹅肉", "仔兔": "兔肉", "猪外脊肉": "猪肉", "猪前排": "排骨", "牛盖板肉": "牛肉", "猪大骨头": "排骨", "哈尔滨红肠": "香肠", "虾头虾壳": "虾", "通脊肉": "猪肉", "大里脊": "猪肉", "里脊": "猪肉", "猪前蹄": "猪蹄", "花甲": "蛤蜊", "大骨头": "猪骨", "牛棒骨": "牛骨", "小鸡": "鸡肉", "鸡架": "鸡肉", "护心肉": "猪肉", "肥肉": "猪肉", "猪皮": "猪肉", "鸭子": "鸭肉", "鸭头": "鸭肉", "牛腿肉": "牛肉", "鲜虾": "虾", "活虾": "虾", "猪前肘": "猪肘", "羊骨头": "羊肉", "鸡骨头": "鸡肉", "鸡骨架或鸡叉骨": "鸡肉", "小公鸡或肉食鸡": "鸡肉", "大骨": "猪骨", "新鲜脊骨块": "猪骨", "猪尾巴": "猪肉", "羊血": "羊肉", "中等粗细的葱": "葱", "小毛葱": "葱", "干姜": "姜", "苏子叶": "紫苏", "牛肋排": "牛肉", "薄骨": "排骨", "熟水发牛板筋": "牛肉", "牛板筋": "牛肉", "陈皮": "香料", "香茅草": "香料"}; // 和 build.py 的 EXTRA_ALIAS 保持一致
   function known(raw) {
     var n = String(raw || '').replace(/[（(][^）)]*[）)]/g, '').trim();
+    if (/^(绿豆|豌豆|木薯)(淀)?粉$/.test(n)) return ''; // 不是家里常备的那种淀粉，照原名单列
     return norm(EXTRA[n] || n);
   }
   window.pantryHas = function (raw) {
@@ -209,8 +210,8 @@
   function clR(n) { return typeof CUNLV !== 'undefined' && CUNLV[n] ? CUNLV[n][0] : null; }
   var SORTS = {
     pro: function (a, b) { return proOf(b) - proOf(a) || b.pct - a.pct; },
-    easy: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? x.lv : 9) - (y ? y.lv : 9) || b.pct - a.pct || (x ? x.min : 999) - (y ? y.min : 999); },
-    fast: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? x.min : 9999) - (y ? y.min : 9999) || b.pct - a.pct; },
+    easy: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? x.lv : 9) - (y ? y.lv : 9) || b.pct - a.pct || (x ? clWait(x) : 9999) - (y ? clWait(y) : 9999); },
+    fast: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? clWait(x) : 9999) - (y ? clWait(y) : 9999) || b.pct - a.pct; },
     pct: function (a, b) { return b.pct - a.pct || b.soon - a.soon || b.nw - a.nw || hasCl(b.d.name) - hasCl(a.d.name) || (b.d.r ? 1 : 0) - (a.d.r ? 1 : 0) || a.d.name.length - b.d.name.length; },
     soon: function (a, b) { return b.soon - a.soon || b.pct - a.pct || b.nw - a.nw || a.d.name.length - b.d.name.length; },
     nw: function (a, b) { return b.nw - a.nw || b.pct - a.pct || b.soon - a.soon || a.d.name.length - b.d.name.length; }
@@ -331,7 +332,7 @@
     var all = sweet ? cache : cache.filter(function (m) { return !SWEET[m.d.t]; });
     if (newF) all = all.filter(function (m) { return !madeN(m.d.name); });
     if (onlyCl) all = all.filter(function (m) { return hasHow(m.d); });
-    if (lvF || tmF) all = all.filter(function (m) { var r = clR(m.d.name); return r && (!lvF || r.lv === lvF) && (!tmF || r.min <= tmF); });
+    if (lvF || tmF) all = all.filter(function (m) { var r = clR(m.d.name); return r && (!lvF || r.lv === lvF) && (!tmF || clWait(r) <= tmF); });
     var own = {}; names().forEach(function (n) { own[kindOf(n)] = 1; }); // 家里有的那几类排前面
     var kinds = KINDS.map(function (k) { return [k[0], k[1], all.filter(function (m) { return m.kinds.indexOf(k[0]) >= 0; }).length]; }).filter(function (k) { return k[2] || k[0] === kind; });
     kinds = kinds.filter(function (k) { return own[k[0]]; }).concat(kinds.filter(function (k) { return !own[k[0]]; }));
@@ -354,11 +355,11 @@
     $('pKinds').scrollLeft = kindX;
     if (list.length) paint(fold(list));
   }
-  function proOf(m) { var p = window.proteinOf && proteinOf(clR(m.d.name)); return p ? p.per : 0; }
+  function proOf(m) { var p = window.proteinOf && proteinOf(clR(m.d.name)); var o = m.d.r && m.d.r.nutrition; return p ? p.per : !clR(m.d.name) && o && +o.protein || 0; }
   function rowHTML(m) {
     var used = m.used.map(function (n) { var it = P.items[n]; return E(n) + (it && it.st !== 'have' ? '·' + ST[it.st] : ''); }).join('、');
     var miss = m.missM.concat(m.missS.map(function (n) { return n; }));
-    return '<li><button class="dish-row match" data-open="' + E(m.d.name) + '">' + artRow(m.d.name) + '<span class="m-main"><b>' + E(m.d.name) + (m.sim ? '<i class="also">还有 ' + m.sim + ' 种差不多的</i>' : '') + '</b><span class="m-sub">' + [hasCl(m.d.name) ? clMeta(m.d.name).replace(' · ', '，') + (sortBy === 'pro' && proOf(m) ? '，每人蛋白约 ' + proOf(m) + ' 克' : '') : howRank(m.d) === 1 ? '有做法链接' : '', m.used.length && sortBy !== 'pro' ? '用到' + m.used.map(E).join('、') : ''].filter(Boolean).join('，') + '</span>' +
+    return '<li><button class="dish-row match" data-open="' + E(m.d.name) + '">' + artRow(m.d.name) + '<span class="m-main"><b>' + E(m.d.name) + (m.sim ? '<i class="also">还有 ' + m.sim + ' 种差不多的</i>' : '') + '</b><span class="m-sub">' + [hasCl(m.d.name) ? clMeta(m.d.name).replace(' · ', '，') : howRank(m.d) === 1 ? '有做法链接' : '', sortBy === 'pro' && proOf(m) ? '每人蛋白约 ' + Math.round(proOf(m)) + ' 克' : '', m.used.length && sortBy !== 'pro' ? '用到' + m.used.map(E).join('、') : ''].filter(Boolean).join('，') + '</span>' +
       (m.missM.length + m.missS.length ? '<span class="m-miss">还差 ' + m.missM.concat(m.missS).map(E).join('、') + '</span>' : '') + '</span>' +
       '<span class="pct ' + (m.gap ? '' : 'full') + '">' + (m.gap ? '差 ' + m.gap + ' 样' : '齐了') + '</span></button></li>';
   }
