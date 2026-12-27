@@ -208,6 +208,7 @@
   var fOpen = false, onlyCl = false, newF = false, lvF = 0, tmF = 0; // 难度 0 不限 1 简单 2 中等 3 费工；时间 0 不限，否则最多多少分钟
   function clR(n) { return typeof CUNLV !== 'undefined' && CUNLV[n] ? CUNLV[n][0] : null; }
   var SORTS = {
+    pro: function (a, b) { return proOf(b) - proOf(a) || b.pct - a.pct; },
     easy: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? x.lv : 9) - (y ? y.lv : 9) || b.pct - a.pct || (x ? x.min : 999) - (y ? y.min : 999); },
     fast: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? x.min : 9999) - (y ? y.min : 9999) || b.pct - a.pct; },
     pct: function (a, b) { return b.pct - a.pct || b.soon - a.soon || b.nw - a.nw || hasCl(b.d.name) - hasCl(a.d.name) || (b.d.r ? 1 : 0) - (a.d.r ? 1 : 0) || a.d.name.length - b.d.name.length; },
@@ -338,7 +339,7 @@
     var can = all.filter(function (m) { return m.can; }), near = all.filter(function (m) { return m.near; });
     var list = (filt === 'can' ? can : filt === 'near' ? near : all).slice().sort(function (a, b) { return howRank(b.d) - howRank(a.d) || SORTS[sortBy](a, b); }); // 有做法的永远在前
     var hasC = typeof CUNLV !== 'undefined', lvs = [[1, '简单'], [2, '中等'], [3, '费工']], tms = [[30, '30 分钟内'], [60, '1 小时内']],
-      sorts = [['pct', '差得少的在前'], ['soon', '先用快吃的'], ['nw', '先用刚买的'], ['easy', '最简单'], ['fast', '最快']];
+      sorts = [['pct', '差得少的在前'], ['soon', '先用快吃的'], ['nw', '先用刚买的'], ['easy', '最简单'], ['fast', '最快'], ['pro', '蛋白最多']];
     var nm = function (arr, v) { return arr.filter(function (x) { return x[0] === v; })[0][1]; };
     var frow = function (label, attr, arr, cur) { return '<div class="fl"><span>' + label + '</span><div class="chips">' + arr.map(function (x) { return '<button class="chip ' + (cur === x[0] ? 'on' : '') + '" ' + attr + '="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>'; };
     var act = [sortBy !== 'pct' && nm(sorts, sortBy), tmF && nm(tms, tmF), lvF && nm(lvs, lvF), onlyCl && '只看有做法的', newF && '没做过的', sweet && '加上甜品饮品'].filter(Boolean);
@@ -353,10 +354,11 @@
     $('pKinds').scrollLeft = kindX;
     if (list.length) paint(fold(list));
   }
+  function proOf(m) { var p = window.proteinOf && proteinOf(clR(m.d.name)); var o = m.d.r && m.d.r.nutrition; return p ? p.per : !clR(m.d.name) && o && +o.protein || 0; }
   function rowHTML(m) {
     var used = m.used.map(function (n) { var it = P.items[n]; return E(n) + (it && it.st !== 'have' ? '·' + ST[it.st] : ''); }).join('、');
     var miss = m.missM.concat(m.missS.map(function (n) { return n; }));
-    return '<li><button class="dish-row match" data-open="' + E(m.d.name) + '">' + artRow(m.d.name) + '<span class="m-main"><b>' + E(m.d.name) + (m.sim ? '<i class="also">还有 ' + m.sim + ' 种差不多的</i>' : '') + '</b><span class="m-sub">' + [hasCl(m.d.name) ? clMeta(m.d.name).replace(' · ', '，') : howRank(m.d) === 1 ? '有做法链接' : '', m.used.length ? '用到' + m.used.map(E).join('、') : ''].filter(Boolean).join('，') + '</span>' +
+    return '<li><button class="dish-row match" data-open="' + E(m.d.name) + '">' + artRow(m.d.name) + '<span class="m-main"><b>' + E(m.d.name) + (m.sim ? '<i class="also">还有 ' + m.sim + ' 种差不多的</i>' : '') + '</b><span class="m-sub">' + [hasCl(m.d.name) ? clMeta(m.d.name).replace(' · ', '，') : howRank(m.d) === 1 ? '有做法链接' : '', sortBy === 'pro' && proOf(m) ? '每人蛋白约 ' + Math.round(proOf(m)) + ' 克' : '', m.used.length && sortBy !== 'pro' ? '用到' + m.used.map(E).join('、') : ''].filter(Boolean).join('，') + '</span>' +
       (m.missM.length + m.missS.length ? '<span class="m-miss">还差 ' + m.missM.concat(m.missS).map(E).join('、') + '</span>' : '') + '</span>' +
       '<span class="pct ' + (m.gap ? '' : 'full') + '">' + (m.gap ? '差 ' + m.gap + ' 样' : '齐了') + '</span></button></li>';
   }
@@ -475,26 +477,28 @@
   /* 首页“今晚可以做这三道”：只看有做法的菜（五百来道，开首页时现算），快坏的先用 */
   var tonAt = 0, tonKey = '';
   function urgent(n) { var it = P.items[n]; return !!it && (it.st === 'soon' || stale(it, n)); }
+  function meatOf(dt) { return !!dt && dt.main.some(kindOf); }
   function tonight() {
     var day = 864e5, pool = [];
     ALL.forEach(function (d) {
       if (howRank(d) < 2 || SWEET[d.t]) return;
-      var r = clR(d.name); if (r && (r.pre || r.min >= 240 || /腌菜酱料|甜品饮品/.test(r.cat))) return; // 要隔夜、提前几天准备的今晚做不成
+      var r = clR(d.name); if (r && /小吃/.test(r.cat) && !meatOf(tagsOf(d.name))) return; // 炸薯片这类不当晚饭
+      if (r && (r.pre || r.min >= 240 || /腌菜酱料|甜品饮品/.test(r.cat))) return; // 要隔夜、提前几天准备的今晚做不成
       var dt = tagsOf(d.name); if (!dt || !dt.main.length) return;
       var m = matchDish(dt, d.name); m.urg = m.used.filter(urgent);
       if (!m.ownedMain || m.missM.length > 1 || m.pct < (m.urg.length ? 25 : 50)) return; // 能用掉快坏的，差几样配料也推
       var last = (made[madeKey(d.name)] || []).reduce(function (a, x) { return x.d > a ? x.d : a; }, ''), ago = last ? (Date.now() - new Date(last + 'T00:00').getTime()) / day : 99;
       if (ago < 4) return; // 这几天刚做过
-      m.d = d; m.mains = dt.main;
+      m.d = d; m.mains = dt.main; m.dish = m.used.some(kindOf) && !(r && /凉菜|小吃|汤羹/.test(r.cat));
       m.sc = m.pct + m.urg.length * 40 + m.nw * 5 - m.missM.length * 40 - (r && r.min > 90 ? 40 : r && r.min > 60 ? 15 : 0) - (ago < 14 ? 20 : 0) - (photo(d.name) ? 0 : 100); // 首页是大图卡，照片还没画的排后面
       pool.push(m);
     });
     pool.sort(function (a, b) { return b.sc - a.sc || a.d.name.length - b.d.name.length || (a.d.name < b.d.name ? -1 : 1); });
     var out = []; // 每三道一组，同组里尽量不重复主料；最多四组
     while (pool.length && out.length < 12) {
-      var grp = out.slice(out.length - out.length % 3), best = 0, bs = -1e9, needUrg = !grp.length && pool.some(function (m) { return m.urg.length; }); // 每组第一道留给快坏的食材
+      var grp = out.slice(out.length - out.length % 3), best = 0, bs = -1e9, hasU = grp.some(function (g) { return g.urg.length; }), big = !grp.length && pool.some(function (m) { return m.dish; }), needUrg = !big && !hasU && pool.some(function (m) { return m.urg.length; }); // 每组第一道是荤的主菜；快坏的食材最迟第二道用上
       pool.forEach(function (m, i) {
-        if (needUrg && !m.urg.length) return;
+        if (big && !m.dish || needUrg && !m.urg.length) return;
         var s = m.sc - 80 * grp.filter(function (g) { return g.mains.some(function (x) { return m.mains.indexOf(x) >= 0; }); }).length;
         s -= 40 * m.urg.filter(function (n) { return grp.some(function (g) { return g.urg.indexOf(n) >= 0; }); }).length; // 前面已经有菜用掉它了，不重复加分
         if (s > bs) { bs = s; best = i; }

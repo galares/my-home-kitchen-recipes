@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "publishedAt": "2026-12-26",
+ "publishedAt": "2026-12-27",
  "app": {
   "versionName": "9.7",
   "versionCode": 28,
@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612261831,
+  "version": 202612270825,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612261831.txt",
-  "sha256": "12870e6d3afc40045ac1b57105534c5912d09a415bc38f0af930c6fd5646721c",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612270825.txt",
+  "sha256": "aaf9aa50b8dae8058df6639c8e4ed9309657ab5867da3a281cbcbd1406180c34",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 53478878,
-  "notes": "今晚推荐先出荤菜；一周更接近蛋白目标；能按蛋白多少挑菜"
+  "size": 53485838,
+  "notes": "搜索听得懂“不要、不想吃、或者”；做饭时每步用量更准；清单保留“约”；改了约 30 处估的用量"
  }
 }
