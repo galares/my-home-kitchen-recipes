@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612300753,
+  "version": 202612301252,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612300753.txt",
-  "sha256": "3fe234b44d63f982c3066afdfbc4726bb58307fd44284b9f074d034997b01440",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612301252.txt",
+  "sha256": "c9cfb6c16e2efff814e9183b67780f0f4885233c96adc72069bd157c8d7919ef",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 57865758,
-  "notes": "新增「吃饭研究生」113 份做法和 67 张照片；一周排菜、食材归类修正"
+  "size": 57868236,
+  "notes": "顶部筛选栏铺满屏宽、深色下的字更清楚；份量翻倍时人数和用量跟着变；买菜清单不重复算、不漏调料；修正 12 处菜谱"
  }
 }

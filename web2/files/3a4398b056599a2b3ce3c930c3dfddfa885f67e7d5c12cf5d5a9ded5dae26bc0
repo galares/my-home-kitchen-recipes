@@ -27,8 +27,8 @@
   var frac = { '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3, '½': 0.5 };
   var qty = '(?:\\d*[¼¾⅓⅔½]|(?:\\d+\\s+)?\\d+\\/\\d+|\\d+(?:\\.\\d+)?|[一二三四五六七八九]分之[一二三四五六七八九]|(?:[一二两三四五六七八九十百]|千(?!克))+|半)';
   var sep = '\\s*[-–—~～至到]\\s*';
-  var unit = '(?:千克|公斤|毫升|毫克|公分|厘米|矿泉水瓶|米饭碗|瓶盖|人份|拇指块|茶烧|(?:满冒尖|冒尖|小小|[大平小满瓶炒炸铲饭盐叉插擦])?(?:茶|汤)?[勺匙]|[大小整平多]?[克斤两升磅个根头片捆把块瓣粒碗袋铲泵包捏段圈瓶锅张朵盒棵坨颗板撮只节株条斗份杯支枚枝罐盘瓢滴卷扎截叶羹炒抖爪]|(?:kg|mg|ml|g|l|tsp|ts)(?![a-z]))';
-  var measure = new RegExp('(' + qty + ')(?:(' + sep + ')(' + qty + '))?(\\s*' + unit + ')(半(?!斤|克|个|勺))?', 'gi');
+  var unit = '(?:千克|公斤|毫升|毫克|公分|厘米|矿泉水瓶|米饭碗|瓶盖|人份|拇指块|茶烧|(?:满冒尖|冒尖|小小|[大平小满瓶炒炸铲饭盐叉插擦])?(?:茶|汤)?[勺匙]|蛋壳|[大小整平多]?[克斤两升磅个根头片捆把块瓣粒碗袋铲泵包捏段圈瓶锅张朵盒棵坨颗格板撮只节株条斗份杯支枚枝罐盘瓢滴卷扎截叶羹炒抖爪]|(?:kg|mg|ml|g|l|tsp|ts)(?![a-z]))';
+  var measure = new RegExp('(' + qty + ')(?:(' + sep + ')(' + qty + '))?(\\s*' + unit + ')(半(?!斤|克|个|勺|蛋壳|瓶盖))?', 'gi');
   var single = new RegExp('^(?:约|大约|满满)?(' + qty + ')\\s*(' + unit + ')(半)?$', 'i');
   var range = new RegExp(qty + '(?:\\s*' + unit + ')?' + sep + qty, 'i');
   window.clRange = function (s) { return range.test(s); };
@@ -42,8 +42,9 @@
   }
   window.clParseAmt = function (amt) {
     if (clRange(amt)) return null;
-    var m = String(amt || '').replace(/[（(][^）)]*[）)]/g, '').trim().match(single);
+    var m = String(amt || '').replace(/[（(][^）)]*[）)]/g, '').trim().replace(/^矿泉水瓶(?=约?[^，]{1,3}格$)/, '').match(single);
     if (!m) return null;
+    if (m[2] === '格' && /矿泉水瓶/.test(amt)) m[2] = '格（矿泉水瓶）';
     var v = amount(m[1]) + (m[3] ? 0.5 : 0);
     return isNaN(v) ? null : { v: v, unit: m[2].replace(/^茶勺$/, '茶匙').replace(/^g$/i, '克').replace(/^kg$/i, '千克').replace(/^ml$/i, '毫升') };
   };
@@ -60,7 +61,9 @@
     return amt.replace(measure, function (s, a, join, b, u, half, at) {
       // 包装规格、单件重量、时间和比大小的参照物不随总份数变。
       var pre = amt.slice(0, at), rest = amt.slice(at + s.length);
-      if (/(?:每|视频)[^，。；（）+＋]*$|[同第]$/.test(pre) || /^(装|钱|小时|钟头|\/[一-龥])/.test(rest)) return s;
+      if (u === '蛋壳' && /个$/.test(pre)) return s; // “9个半蛋壳”是半个蛋壳舀 9 次，只变次数
+      var times = /每次$/.test(pre) && /^[，、]?共?[加放倒分]?\s*[\d一二两三四五六七八九]+次/.test(rest); // “每次2瓶盖，共加3次”：次数不变，每次的量变
+      if (!times && /(?:每|视频)[^，。；（）+＋]*$|[同第]$/.test(pre) || /^(装|钱|小时|钟头|\/[一-龥])/.test(rest)) return s;
       if (a === '半' && /[大小少]$/.test(pre)) return s;
       if (/个$/.test(u) && /^(指关节|关节|手掌|手心|掌心|手指|大拇指|食指|手长|手大小)/.test(rest)) return s;
       var v = amount(a), w = b ? amount(b) : v;
@@ -68,6 +71,7 @@
       return (join ? fmt(v * k) + join : '') + fmt((w + (half ? 0.5 : 0)) * k) + u;
     });
   };
+  window.clKNote = function () { return '步骤里写的是原份量，你选了 ' + (window.clK === 0.5 ? '½' : '×' + window.clK) + '，用量看用料表。'; };
   window.clKBar = function () {
     return '<div class="clk"><span>份量</span><div class="st-seg">' + [[0.5, '½'], [1, '×1'], [1.5, '×1.5'], [2, '×2'], [3, '×3']].map(function (x) {
       return '<button data-act="clK" data-k="' + x[0] + '" class="' + (window.clK === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
@@ -87,7 +91,7 @@
         if (mv < 60) { sec += mv * 60; re.lastIndex += hm[0].length; }
       }
       if (/^分/.test(u) && !max) {
-        var tail = step.slice(re.lastIndex).match(/^\s*(半钟?|(\d+|[一二两三四五六七八九十]{1,3})\s*秒钟?)/);
+        var tail = step.slice(re.lastIndex).match(/^\s*(半(?![流熟生凝透])钟?|(\d+|[一二两三四五六七八九十]{1,3})\s*秒钟?)/);
         if (tail) {
           var more = tail[2] ? cnNum(tail[2]) : 30;
           if (!isNaN(more)) { sec += more; re.lastIndex += tail[0].length; }
@@ -200,7 +204,7 @@
         (r.tips.length ? '<h4 class="cl-h">窍门</h4><ul class="cl-tips">' + r.tips.map(function (t) { return '<li>' + E(t) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
     } else {
       var tms = clTimes(r.steps[i]);
-      body = '<div class="ck-step"><p class="ck-n">第 ' + (i + 1) + ' 步，共 ' + n + ' 步</p><p class="ck-t">' + E(r.steps[i]) + '</p>' + stepIngs(r, r.steps[i]) +
+      body = '<div class="ck-step"><p class="ck-n">第 ' + (i + 1) + ' 步，共 ' + n + ' 步</p><p class="ck-t">' + E(r.steps[i]) + '</p>' + (window.clK !== 1 && clScale(r.steps[i], window.clK) !== r.steps[i] ? '<p class="k-note">' + clKNote() + '</p>' : '') + stepIngs(r, r.steps[i]) +
         (tms.length ? '<div class="ck-tm">' + tms.map(function (t) {
           return '<button class="btn" data-act="tmStart" data-s="' + t.sec + '" data-x="' + t.max + '" data-n="' + E(ck.name + ' 第' + (i + 1) + '步') + '">计时 ' + t.label + '</button>';
         }).join('') + '</div>' : '') +
