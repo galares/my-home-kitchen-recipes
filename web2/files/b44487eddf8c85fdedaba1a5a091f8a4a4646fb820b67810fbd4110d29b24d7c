@@ -40,7 +40,7 @@
 /* 重排版：不套框，菜前面放照片 */
 .panel{border:0;border-radius:14px;background:var(--fill)}
 .panel button{border:0;background:var(--card);font-weight:500}
-.panel button.primary{background:var(--accent);font-weight:600}
+.panel button.primary{background:var(--rim);font-weight:600}
 .panel .chip{min-height:40px}.panel .chip.on{background:var(--rim-soft);font-weight:600}
 .panel .chip:not(.on){color:var(--text)}
 .panel .chips{margin-top:10px}.panel .week-actions{margin-top:14px}
@@ -95,3 +95,9 @@
 
 #pWeek .wk-sum{padding-bottom:20px}
 #pWeek .wk-line{padding-bottom:10px}
+/* 餐次看得清，“换”好点 */
+.week-meal-head b{font-size:var(--f3);color:var(--text)}
+.week-meal+.week-meal{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.week-day+.week-day{padding-top:22px;border-top:1px solid var(--line)}
+.week-swap{min-width:46px;min-height:44px}
+.wk-sum b{display:block;margin-bottom:2px;font-size:var(--f3);font-weight:600;color:var(--text)}

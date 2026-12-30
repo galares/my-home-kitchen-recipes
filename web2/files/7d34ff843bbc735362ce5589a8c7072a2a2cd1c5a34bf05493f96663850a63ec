@@ -2,8 +2,8 @@
    字号只用 6 级：--f1 说明 --f2 次要 --f3 正文 --f4 小标题 --f5 菜名大标题 --f6 做饭模式 */
 :root{
   --bg:#FFFFFF;--card:#FFFFFF;--text:#1A1D23;--muted:#666D78;--line:#ECEEF1;
-  --accent:#2B62C9;--rim:#2B62C9;--rim-soft:#EAF0FB;--on-accent:#FFFFFF;--tomato:#CF2F26;--ok:#24804D;
-  --fill:color-mix(in srgb,var(--text) 5%,var(--bg));
+  --accent:#2B62C9;--rim:#2B62C9;--rim-soft:#DCE8FF;--on-accent:#FFFFFF;--tomato:#CF2F26;--ok:#24804D;
+  --fill:color-mix(in srgb,var(--text) 6%,transparent);
   --sans:system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
   --f1:12px;--f2:14px;--f3:16px;--f4:18px;--f5:24px;--f6:26px;
 }
@@ -174,7 +174,7 @@ h1,h2,h3{font-family:var(--sans);font-weight:500;margin:0}
 .st-seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
 .st-seg button{min-height:38px;padding:0 10px;font-size:var(--f2);color:var(--muted);background:var(--card)}
 .st-seg button.on{background:var(--rim);color:var(--on-accent);font-weight:600}
-.st-seg button.on.soon{background:var(--tomato);color:#fff}
+.st-seg button.on.soon{background:var(--tomato);color:var(--bg)}
 .st-seg button+button{border-left:1.5px solid var(--line)}
 .pcat{border-bottom:1px solid var(--line)}
 .pcat summary{min-height:48px;display:flex;align-items:center;font:500 var(--f4) var(--sans);cursor:pointer}
@@ -241,7 +241,11 @@ h4.sub{font:500 var(--f3) var(--sans);margin:18px 0 8px}
 .set-btn svg{width:22px;height:22px}
 .m-main > span.cl-tag{align-self:flex-start;margin:2px 0;padding:1px 6px;border-radius:8px;font-size:var(--f1);font-weight:400;background:var(--rim-soft);color:var(--accent);vertical-align:middle}
 .seg.sub{margin-top:8px}
-.clbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;background:var(--bg,#0f1830)}
+/* 列表页顶栏：返回、标题、筛选一起钉在最上面，铺满屏宽；往下滑才显出底色 */
+.topbar{position:sticky;top:-18px;z-index:5;margin:-18px -16px 0;padding:12px 16px 8px;border-bottom:1px solid transparent}.topbar+.count{margin-top:14px}
+.topbar .crumb{margin:0}.topbar .crumb h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.topbar.stuck{background:var(--bg);border-bottom-color:var(--line)}
+.topbar .kind-bar{margin:6px -16px 0}.topbar .kind-bar i{flex:none;width:1px;margin:10px 2px;background:var(--line)}
 .clk{display:flex;align-items:center;gap:10px;margin:2px 0 6px}.clk span{color:var(--muted);font-size:var(--f2)}
 .clk .st-seg button{min-height:36px;min-width:44px;padding:0 10px;font-weight:600;color:var(--accent)}.clk .st-seg button.on{background:var(--rim);color:var(--on-accent)}
 .tmb{display:inline-block;margin-left:6px;min-height:30px;padding:2px 10px;border:1.5px solid var(--rim);border-radius:15px;color:var(--accent);font-size:var(--f2);font-weight:600;background:none;vertical-align:middle}
@@ -250,7 +254,7 @@ h4.sub{font:500 var(--f3) var(--sans);margin:18px 0 8px}
 .tmbar .tm b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:var(--f2)}
 .tmbar .tm .t{font:600 var(--f4) var(--sans);font-variant-numeric:tabular-nums}
 .tmbar .tm button{min-height:36px;padding:0 12px;border:1.5px solid currentColor;border-radius:10px;background:none;color:inherit}
-.tmbar .tm.done{background:var(--tomato);color:#fff}
+.tmbar .tm.done{background:var(--tomato);color:var(--bg)}
 .cookm{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;background:var(--bg);color:var(--text)}
 .cookm[hidden]{display:none}
 .ck-top{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 6px}.ck-top b{flex:1;font:600 var(--f3) var(--sans);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -285,7 +289,7 @@ h4.sub{font:500 var(--f3) var(--sans);margin:18px 0 8px}
 .pr-meta{margin:6px 0 10px;color:var(--muted);font-size:var(--f2)}
 .pr-dl{margin:0 0 12px}.pr-dl dt{font-weight:600;margin-top:10px;font-size:var(--f2)}.pr-dl dd{margin:2px 0 0;line-height:1.55}
 .pr-tag{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--f1);border:1px solid var(--line);margin-left:4px;vertical-align:1px}
-.pr-tag.shop{color:#2e7d32;border-color:#2e7d32}.pr-tag.asia{color:#b26a00;border-color:#b26a00}.pr-tag.made{color:var(--muted)}
+.pr-tag.shop{color:var(--ok);border-color:currentColor}.pr-tag.asia{color:color-mix(in srgb,#b26a00 55%,var(--text));border-color:currentColor}.pr-tag.made{color:var(--muted)}
 .pr-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}.pr-row small{flex:1 1 100%;color:var(--muted)}
 .dish-list .grp{padding:18px 2px 6px;font-size:var(--f2);font-weight:600;color:var(--muted)}
 /* 能做什么：一行分段 + 筛选，其余收起来 */
@@ -377,7 +381,7 @@ h1,h2,h3,.block-title,.section h4,.empty b,h4.sub,.search-all b,.cl-h{font-famil
 .chip.on{background:var(--rim-soft);color:var(--accent);font-weight:600}
 .cook-bar .st-seg{background:none;padding:0;gap:16px}
 .cook-bar .st-seg button{flex:none;padding:0;font-size:var(--f2)}
-.st-seg button.on{background:var(--card);color:var(--accent)}
+.st-seg button.on{background:var(--rim-soft);color:var(--accent)}
 .cook-bar .st-seg button.on{background:none;color:var(--text)}
 .cook-bar .chip{margin-left:auto;background:none;color:var(--accent);padding:0}
 .cat-grid button{background:var(--fill)}.cat-grid b{font-size:var(--f3)}
@@ -395,7 +399,7 @@ h1,h2,h3,.block-title,.section h4,.empty b,h4.sub,.search-all b,.cl-h{font-famil
 .cl-sum{color:var(--muted)}
 .ing-h{display:flex;align-items:center;justify-content:space-between;margin-top:14px}.ing-h .cl-h{margin:0}
 .ing-h .clk{margin:0}.ing-h .clk>span{display:none}
-.clk .st-seg button{min-width:38px;min-height:38px;padding:0 6px;font-weight:500;color:var(--muted)}.clk .st-seg button.on{background:var(--card);color:var(--accent);font-weight:700}
+.clk .st-seg button{min-width:38px;min-height:38px;padding:0 6px;font-weight:500;color:var(--muted)}.clk .st-seg button.on{background:var(--rim-soft);color:var(--accent);font-weight:700}
 .ing{font-size:var(--f3)}.ing li{padding:9px 0}.ing span:last-child{color:var(--text)}
 .own-mk{border:0;padding:0;font-weight:500;font-size:var(--f1);margin-right:8px}
 .own-have .own-mk{color:var(--ok)}
@@ -521,3 +525,37 @@ h1,h2,h3,.block-title,.section h4,.empty b,h4.sub,.search-all b,.cl-h{font-famil
 .by-all{display:block;margin:0 0 8px;padding:6px 0;border:0;background:none;color:var(--accent);font-size:var(--f2);text-align:left}
 .cl-left{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:var(--f2);line-height:1.6}
 .cl-left ul{margin:4px 0 0;padding-left:18px;color:var(--muted)}
+.k-note{font-size:var(--f2);color:var(--muted);margin:4px 0 8px}
+
+/* —— 2026-12-30 第三方挑界面毛病后收拾 —— */
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+.tip,.count{margin-left:0;margin-right:0}
+/* 列表页筛选条：前五项在手机宽度里放得下 */
+.topbar .kind-bar{gap:6px}.topbar .kind-bar .chip{padding:6px 9px}.topbar .kind-bar i{margin:10px 0}
+.topbar{transition:background .18s,border-color .18s}
+/* 今晚三道：缺什么要一眼看见；两张小卡的状态对齐 */
+#tonight .m-miss{color:var(--tomato);font-weight:600}
+.ton-list:has(li:not(:first-child) strong) li:not(:first-child) .m-sub{min-height:2.9em}
+/* 小按钮放大到好点 */
+.cook-bar .chip{min-width:48px;padding:0 8px;margin-right:-8px}
+#pHome .chips .chip,#pPantry .chips .chip,.addas .st-seg button{min-height:44px}
+.st-sel{appearance:none;-webkit-appearance:none;padding:0 26px 0 12px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(-45deg,transparent 50%,var(--muted) 50%);background-size:5px 5px;background-position:right 14px center,right 9px center;background-repeat:no-repeat}
+/* 横滑的一排：右边渐隐，看得出后面还有 */
+.kind-bar,.mods{padding-right:36px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.mods.rows{flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:0;overflow:visible;-webkit-mask-image:none;mask-image:none}
+.mods.rows .chip{min-height:42px}
+/* 步骤里的计时：另起一行，好点 */
+.tmbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tmb{margin-left:0;min-height:42px;padding:2px 14px;border-radius:12px}
+.clk .st-seg button{min-width:42px;min-height:44px}
+.set-group .chips .chip{min-height:44px;min-width:48px}
+.set-group>p.small{font-size:var(--f2);line-height:1.55}.set-group>p.small b{display:block;font-weight:600;color:var(--text)}
+.cl>.section-head small{color:var(--muted)}
+.shop-item .link-del{opacity:1}
+.shop-tools .warn{min-width:48px;color:var(--tomato)}
+.shop-one{margin:0 0 8px;color:var(--muted)}
+.art.no-ph svg{opacity:.9}
+.ing.need .st{display:inline-block;width:2em;font-style:normal;font-size:var(--f2);color:var(--ok)}.ing.need .no .st{color:var(--tomato);font-weight:600}
+.pr-stars small{font-size:var(--f2);letter-spacing:0}
+.pr-dl dt{margin-top:16px;color:var(--muted)}.pr-dl dd{margin-top:3px}
+.ck-top{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:0;padding:6px 12px}.ck-top .back{justify-self:start;margin-left:0}.ck-top .swap{justify-self:end;white-space:nowrap}
