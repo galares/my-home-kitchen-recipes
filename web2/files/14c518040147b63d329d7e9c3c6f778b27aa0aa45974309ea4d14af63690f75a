@@ -10,8 +10,8 @@
   var KEEP = { 海鲜: 2, 肉类: 3, 菌菇: 5, 蔬菜: 5, 蛋奶豆: 7, 水果干货: 7 }, KEEP1 = {};
   '豆芽 韭菜 菠菜 生菜 青菜 茼蒿 香菜 空心菜 油麦菜 荠菜'.split(' ').forEach(function (n) { KEEP1[n] = 3; });
   '土豆 洋葱 红薯 紫薯 南瓜 冬瓜 山药 芋头 姜 蒜 莲藕'.split(' ').forEach(function (n) { KEEP1[n] = 20; });
-  '胡萝卜 白萝卜 大白菜 包菜 苹果 橙子 柠檬 鸡蛋 咸蛋 皮蛋 奶酪 黄油 酸菜 泡菜 榨菜 雪菜 腊肉 香肠'.split(' ').forEach(function (n) { KEEP1[n] = 14; });
-  '木耳 银耳 紫菜 海带 红枣 枸杞 花生 芝麻 核桃 坚果 桂圆 莲子 薏米 红豆 绿豆 黑豆 黄豆 百合 鹰嘴豆 罗汉果 荷叶 桂花 菊花 干贝 虾皮 腐竹'.split(' ').forEach(function (n) { KEEP1[n] = 9999; });
+  '胡萝卜 白萝卜 大白菜 包菜 苹果 橙子 柠檬 鸡蛋 咸蛋 皮蛋 奶酪 黄油 酸菜 泡菜 榨菜 雪菜 芥菜疙瘩 梅干菜 腊肉 香肠'.split(' ').forEach(function (n) { KEEP1[n] = 14; });
+  '木耳 银耳 紫菜 海带 红枣 枸杞 花生 芝麻 核桃 坚果 桂圆 莲子 薏米 红豆 绿豆 黑豆 黄豆 白芸豆 百合 鹰嘴豆 罗汉果 荷叶 桂花 菊花 干贝 虾皮 腐竹'.split(' ').forEach(function (n) { KEEP1[n] = 9999; });
   function keepDays(n) { buildVocab(); return KEEP1[n] || KEEP[CATOF[n]] || 9999; }
   var COMMON = ['鸡蛋', '番茄', '土豆', '洋葱', '鸡肉', '猪肉', '牛肉', '鱼', '虾', '豆腐', '大白菜', '青菜', '胡萝卜', '青椒', '黄瓜', '茄子', '香菇', '西兰花', '米饭', '面条', '牛奶', '葱', '姜', '蒜'];
 
@@ -101,7 +101,7 @@
   }
   function have(n) { return P.items[n] || (P.staples.indexOf(n) >= 0 ? { st: 'staple' } : null); }
   /* 菜页的用料行用：这个原始写法在家里有没有。'' 不认得或没记食材（不标），'staple' 基础调料，'have' 有，'miss' 缺 */
-  var EXTRA = {"豆皮辣椒": "辣椒", '牛筋面': '面条', "牛后腿肉": "牛肉", "牛前腿肉": "牛肉", "小公鸡": "鸡肉", "大鹅": "鹅肉", "仔兔": "兔肉", "猪外脊肉": "猪肉", "猪前排": "排骨", "牛盖板肉": "牛肉", "猪大骨头": "排骨", "哈尔滨红肠": "香肠", "虾头虾壳": "虾", "通脊肉": "猪肉", "大里脊": "猪肉", "里脊": "猪肉", "猪前蹄": "猪蹄", "花甲": "蛤蜊", "大骨头": "猪骨", "牛棒骨": "牛骨", "小鸡": "鸡肉", "鸡架": "鸡肉", "护心肉": "猪肉", "肥肉": "猪肉", "猪皮": "猪肉", "鸭子": "鸭肉", "鸭头": "鸭肉", "牛腿肉": "牛肉", "鲜虾": "虾", "活虾": "虾", "猪前肘": "猪肘", "羊骨头": "羊肉", "鸡骨头": "鸡肉", "鸡骨架或鸡叉骨": "鸡肉", "小公鸡或肉食鸡": "鸡肉", "大骨": "猪骨", "新鲜脊骨块": "猪骨", "猪尾巴": "猪肉", "羊血": "羊肉", "中等粗细的葱": "葱", "小毛葱": "葱", "干姜": "姜", "苏子叶": "紫苏", "牛肋排": "牛肉", "薄骨": "排骨", "熟水发牛板筋": "牛肉", "牛板筋": "牛肉", "陈皮": "香料", "香茅草": "香料"}; // 和 build.py 的 EXTRA_ALIAS 保持一致
+  var EXTRA = {"猪后肘": "猪肘", "猪臀肉": "猪肉", "猪外脊": "猪肉", "猪小里脊": "猪肉", "柳条肉": "猪肉", "手枪腿": "鸡肉", "鸡边腿": "鸡肉", "全鸡": "鸡肉", "牛小里脊": "牛肉", "雪花牛肉或吊龙": "牛肉", "牛排骨": "牛肉", "牛肋条或牛腩": "牛肉", "辣皮子": "干辣椒", "新疆辣皮子": "干辣椒", "蒜子": "蒜", "蒜叶": "蒜苗", "芒果凤梨": "菠萝", "苹果或梨": "苹果", "豆皮辣椒": "辣椒", '牛筋面': '面条', "牛后腿肉": "牛肉", "牛前腿肉": "牛肉", "小公鸡": "鸡肉", "大鹅": "鹅肉", "仔兔": "兔肉", "猪外脊肉": "猪肉", "猪前排": "排骨", "牛盖板肉": "牛肉", "哈尔滨红肠": "香肠", "虾头虾壳": "虾", "通脊肉": "猪肉", "大里脊": "猪肉", "里脊": "猪肉", "猪前蹄": "猪蹄", "花甲": "蛤蜊", "小鸡": "鸡肉", "鸡架": "鸡肉", "护心肉": "猪肉", "肥肉": "猪肉", "猪皮": "猪肉", "鸭子": "鸭肉", "鸭头": "鸭肉", "牛腿肉": "牛肉", "鲜虾": "虾", "活虾": "虾", "猪前肘": "猪肘", "羊骨头": "羊肉", "鸡骨头": "鸡肉", "鸡骨架或鸡叉骨": "鸡肉", "小公鸡或肉食鸡": "鸡肉", "猪尾巴": "猪肉", "羊血": "羊肉", "中等粗细的葱": "葱", "小毛葱": "葱", "干姜": "姜", "苏子叶": "紫苏", "牛肋排": "牛肉", "薄骨": "排骨", "熟水发牛板筋": "牛肉", "牛板筋": "牛肉", "陈皮": "香料", "香茅草": "香料", "大头菜": "包菜", "谷朊粉": "面筋", "筋头巴脑": "牛肉", "北极贝": "贝类", "秋梨": "梨", "火鸡面": "泡面", "芽菜": "雪菜", "牛肉粉": "味精", "绿豆粉": "绿豆淀粉", "豌豆粉": "豌豆淀粉", "木薯粉": "木薯淀粉", "灯笼椒": "干辣椒", "蛰头": "海蜇", "牛肚皮肉": "牛肉", "粉藕": "莲藕", "米线面饼": "米粉", "洋葱粉": "香料", "大蒜粉": "香料", "蒜粉": "香料"}; // 和 build.py 的 EXTRA_ALIAS 保持一致
   function known(raw) {
     var n = String(raw || '').replace(/[（(][^）)]*[）)]/g, '').trim();
     return norm(EXTRA[n] || n);
@@ -209,8 +209,8 @@
   function clR(n) { return typeof CUNLV !== 'undefined' && CUNLV[n] ? CUNLV[n][0] : null; }
   var SORTS = {
     pro: function (a, b) { return proOf(b) - proOf(a) || b.pct - a.pct; },
-    easy: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? x.lv : 9) - (y ? y.lv : 9) || b.pct - a.pct || (x ? x.min : 999) - (y ? y.min : 999); },
-    fast: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? x.min : 9999) - (y ? y.min : 9999) || b.pct - a.pct; },
+    easy: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? x.lv : 9) - (y ? y.lv : 9) || b.pct - a.pct || (x ? clWait(x) : 9999) - (y ? clWait(y) : 9999); },
+    fast: function (a, b) { var x = clR(a.d.name), y = clR(b.d.name); return (x ? clWait(x) : 9999) - (y ? clWait(y) : 9999) || b.pct - a.pct; },
     pct: function (a, b) { return b.pct - a.pct || b.soon - a.soon || b.nw - a.nw || hasCl(b.d.name) - hasCl(a.d.name) || (b.d.r ? 1 : 0) - (a.d.r ? 1 : 0) || a.d.name.length - b.d.name.length; },
     soon: function (a, b) { return b.soon - a.soon || b.pct - a.pct || b.nw - a.nw || a.d.name.length - b.d.name.length; },
     nw: function (a, b) { return b.nw - a.nw || b.pct - a.pct || b.soon - a.soon || a.d.name.length - b.d.name.length; }
@@ -331,7 +331,7 @@
     var all = sweet ? cache : cache.filter(function (m) { return !SWEET[m.d.t]; });
     if (newF) all = all.filter(function (m) { return !madeN(m.d.name); });
     if (onlyCl) all = all.filter(function (m) { return hasHow(m.d); });
-    if (lvF || tmF) all = all.filter(function (m) { var r = clR(m.d.name); return r && (!lvF || r.lv === lvF) && (!tmF || r.min <= tmF); });
+    if (lvF || tmF) all = all.filter(function (m) { var r = clR(m.d.name); return r && (!lvF || r.lv === lvF) && (!tmF || clWait(r) <= tmF); });
     var own = {}; names().forEach(function (n) { own[kindOf(n)] = 1; }); // 家里有的那几类排前面
     var kinds = KINDS.map(function (k) { return [k[0], k[1], all.filter(function (m) { return m.kinds.indexOf(k[0]) >= 0; }).length]; }).filter(function (k) { return k[2] || k[0] === kind; });
     kinds = kinds.filter(function (k) { return own[k[0]]; }).concat(kinds.filter(function (k) { return !own[k[0]]; }));

@@ -57,6 +57,7 @@ h1,h2,h3{font-family:var(--sans);font-weight:500;margin:0}
 .dish-row .also{display:block;font:400 var(--f1)/1.5 var(--sans);color:var(--muted)}
 .dish-row .has{color:var(--accent);font-weight:600}
 .dish-row .heart{color:var(--tomato)}
+#favList .heart{display:none}
 .search-all{display:block;width:100%;margin:14px 0 4px;padding:13px 16px;border-radius:12px;background:var(--rim-soft);text-align:left;font-size:var(--f3);overflow-wrap:anywhere}
 .search-all b{font-family:var(--sans);font-size:var(--f4);font-weight:500}
 .count{color:var(--muted);font-size:var(--f2);margin:12px 2px 2px}
@@ -515,3 +516,8 @@ h1,h2,h3,.block-title,.section h4,.empty b,h4.sub,.search-all b,.cl-h{font-famil
 .set-group p.small+.chips,.wk-line+.chips,.wk-line+*{margin-top:10px}
 /* 估的参考用量 */
 .ing span.est:last-child{color:var(--muted)}
+
+/* 吃饭研究生：全部菜的入口、没说清的地方 */
+.by-all{display:block;margin:0 0 8px;padding:6px 0;border:0;background:none;color:var(--accent);font-size:var(--f2);text-align:left}
+.cl-left{margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:var(--f2);line-height:1.6}
+.cl-left ul{margin:4px 0 0;padding-left:18px;color:var(--muted)}

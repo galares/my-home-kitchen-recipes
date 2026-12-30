@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "publishedAt": "2026-12-27",
+ "publishedAt": "2026-12-30",
  "app": {
   "versionName": "9.7",
   "versionCode": 28,
@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612270834,
+  "version": 202612300753,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612270834.txt",
-  "sha256": "b53ae2b99be9cf89daa6f077d6f5f829fcf4233a19a763cafdb341bc1a37e729",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612300753.txt",
+  "sha256": "3fe234b44d63f982c3066afdfbc4726bb58307fd44284b9f074d034997b01440",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 53488613,
-  "notes": "一周每顿有正经主菜，可加一道素的；要隔夜的菜标清楚；清单绿豆粉、馄饨皮照原名；修好一周页蛋白的长小数"
+  "size": 57865758,
+  "notes": "新增「吃饭研究生」113 份做法和 67 张照片；一周排菜、食材归类修正"
  }
 }

@@ -16,7 +16,7 @@
     '鱼': 'Fisch', '三文鱼': 'Lachs', '鳕鱼': 'Kabeljau', '龙利鱼': 'Seezungenfilet', '鲈鱼': 'Wolfsbarsch', '带鱼': 'Haarbandfisch',
     '鱿鱼': 'Tintenfisch', '蛤蜊': 'Venusmuscheln', '花蛤': 'Venusmuscheln', '扇贝': 'Jakobsmuscheln',
     '豆腐': 'Tofu', '嫩豆腐': 'Seidentofu', '老豆腐': 'fester Tofu', '内酯豆腐': 'Seidentofu',
-    '油豆腐': 'frittierter Tofu', '豆泡': 'frittierter Tofu', '腐竹': 'Tofu-Sticks', '千张': 'Tofu-Haut', '豆皮': 'Tofu-Haut',
+    '油豆腐': 'frittierter Tofu', '豆泡': 'frittierter Tofu', '腐竹': 'Tofu-Sticks', '千张': 'Tofu-Haut', '豆皮': 'Tofu-Haut', '面筋': 'Seitan (Weizengluten)', '油面筋': 'frittierte Weizenglutenbällchen',
     '牛奶': 'Milch', '黄油': 'Butter', '奶酪': 'Käse', '马苏里拉芝士': 'Mozzarella', '酸奶': 'Joghurt',
     '面粉': 'Mehl', '淀粉': 'Speisestärke', '玉米淀粉': 'Maisstärke', '生粉': 'Speisestärke', '面包糠': 'Semmelbrösel',
     '大米': 'Reis', '米饭': 'Reis', '熟米饭': 'gekochter Reis', '糯米': 'Klebreis', '小米': 'Hirse',
@@ -33,7 +33,7 @@
     '山药': 'Yamswurzel', '芋头': 'Taro', '竹笋': 'Bambussprossen', '春笋': 'Bambussprossen',
     '姜': 'Ingwer', '蒜': 'Knoblauch', '大蒜': 'Knoblauch', '蒜头': 'Knoblauch', '蒜末': 'Knoblauch, gehackt',
     '葱': 'Frühlingszwiebeln', '小葱': 'Frühlingszwiebeln', '香葱': 'Frühlingszwiebeln', '大葱': 'Lauch', '葱花': 'Frühlingszwiebeln, gehackt',
-    '香菜': 'Koriander', '蒜苗': 'Knoblauchhalme', '蒜薹': 'Knoblauchhalme',
+    '香菜': 'Koriander', '蒜苗': 'Knoblauchhalme', '蒜薹': 'Knoblauchsprossen',
     '蘑菇': 'Champignons', '口蘑': 'Champignons', '白蘑菇': 'Champignons', '香菇': 'Shiitake', '鲜香菇': 'frische Shiitake',
     '干香菇': 'getrocknete Shiitake', '平菇': 'Austernpilze', '杏鲍菇': 'Kräuterseitlinge', '金针菇': 'Enoki-Pilze',
     '白玉菇': 'weiße Buchenpilze', '蟹味菇': 'Buchenpilze', '海鲜菇': 'Buchenpilze', '茶树菇': 'Teebaumpilze',
@@ -46,12 +46,12 @@
     '生抽': 'Sojasauce', '老抽': 'dunkle Sojasauce', '酱油': 'Sojasauce', '蚝油': 'Austernsauce', '醋': 'Essig',
     '料酒': 'Kochwein', '花雕酒': 'Shaoxing-Wein', '米酒': 'Reiswein', '香油': 'Sesamöl', '芝麻油': 'Sesamöl',
     '食用油': 'Öl', '油': 'Öl', '橄榄油': 'Olivenöl', '花生油': 'Erdnussöl', '菜籽油': 'Rapsöl',
-    '咖喱块': 'Currypaste', '咖喱粉': 'Currypulver', '番茄酱': 'Tomatenmark', '豆瓣酱': 'Bohnenpaste (Doubanjiang)',
+    '咖喱块': 'Currywürfel', '咖喱粉': 'Currypulver', '番茄酱': 'Tomatenmark', '豆瓣酱': 'Bohnenpaste (Doubanjiang)',
     '甜面酱': 'süße Bohnenpaste', '黄豆酱': 'Sojabohnenpaste', '辣椒酱': 'Chilisauce', '豆豉': 'fermentierte schwarze Bohnen',
     '花椒': 'Szechuanpfeffer', '八角': 'Sternanis', '桂皮': 'Zimtstange', '香叶': 'Lorbeerblätter',
     '孜然': 'Kreuzkümmel', '胡椒粉': 'Pfeffer', '黑胡椒': 'schwarzer Pfeffer', '白胡椒': 'weißer Pfeffer',
     '鸡精': 'Hühnerbrühe', '味精': 'Glutamat', '蒸鱼豉油': 'Sojasauce für Fisch', '泡椒': 'eingelegte Chili',
-    '泡姜': 'eingelegter Ingwer', '十三香': 'Fünf-Gewürze-Pulver', '五香粉': 'Fünf-Gewürze-Pulver',
+    '泡姜': 'eingelegter Ingwer', '十三香': '13-Gewürze-Pulver (Shi San Xiang)', '五香粉': 'Fünf-Gewürze-Pulver',
     '生姜': 'Ingwer', '老姜': 'Ingwer', '葱白': 'Frühlingszwiebeln', '蒜蓉': 'Knoblauch', '白菜心': 'Chinakohl', '白砂糖': 'Zucker', '食盐': 'Salz', '食用盐': 'Salz', '海盐': 'Salz',
     '植物油': 'Öl', '色拉油': 'Öl', '陈醋': 'Essig', '香醋': 'Essig', '白醋': 'Essig', '辣椒粉': 'Chilipulver', '辣椒面': 'Chilipulver', '花椒粉': 'Szechuanpfeffer', '孜然粉': 'Kreuzkümmel',
     '猪蹄': 'Schweinefüße', '猪肘': 'Schweinshaxe', '猪肝': 'Schweineleber', '猪腰': 'Schweinenieren', '猪骨': 'Schweineknochen', '牛骨': 'Rinderknochen', '腊肉': 'chinesischer Räucherspeck', '肉丸': 'Fleischbällchen', '鸡爪': 'Hühnerfüße', '鸡胗': 'Hähnchenmägen',
@@ -59,24 +59,26 @@
     '金枪鱼': 'Thunfisch', '小龙虾': 'Flusskrebse', '螃蟹': 'Krebs', '贝类': 'Muscheln', '鱼丸': 'Fischbällchen',
     '咸蛋': 'Salzei', '皮蛋': 'Tausendjähriges Ei', '鹌鹑蛋': 'Wachteleier', '淡奶油': 'Schlagsahne', '炼乳': 'gezuckerte Kondensmilch', '豆干': 'fester Tofu, gewürzt', '豆浆': 'Sojamilch',
     '紫薯': 'lila Süßkartoffeln', '冬瓜': 'Wintermelone', '青菜': 'Pak Choi', '豆角': 'grüne Bohnen', '酸菜': 'eingelegter Senfkohl', '榨菜': 'Zha Cai', '泡菜': 'Kimchi', '蚕豆': 'dicke Bohnen',
-    '糯米粉': 'Klebreismehl', '面包': 'Brot', '饺子皮': 'Teigblätter für Gyoza', '玉米面': 'Maismehl', '泡面': 'Instantnudeln', '馒头': 'Dampfbrötchen',
+    '糯米粉': 'Klebreismehl', '白面': 'Mehl', '绿豆粉': 'Mungbohnenstärke', '绿豆淀粉': 'Mungbohnenstärke', '馄饨皮': 'Wan-Tan-Blätter', '面包': 'Brot', '饺子皮': 'Teigblätter für Gyoza', '玉米面': 'Maismehl', '泡面': 'Instantnudeln', '馒头': 'Dampfbrötchen',
     '核桃': 'Walnüsse', '坚果': 'Nüsse', '红豆': 'Adzukibohnen', '绿豆': 'Mungbohnen', '黑豆': 'schwarze Bohnen', '黄豆': 'Sojabohnen', '香蕉': 'Bananen', '橙子': 'Orangen', '草莓': 'Erdbeeren', '芒果': 'Mango', '菠萝': 'Ananas', '蓝莓': 'Heidelbeeren', '西瓜': 'Wassermelone', '葡萄': 'Trauben', '桃子': 'Pfirsiche', '梨': 'Birnen', '椰子': 'Kokosnuss', '牛油果': 'Avocado', '猕猴桃': 'Kiwi', '樱桃': 'Kirschen', '橘子': 'Mandarinen', '荔枝': 'Litschi', '板栗': 'Maronen', '木瓜': 'Papaya', '无花果': 'Feigen', '鹰嘴豆': 'Kichererbsen',
     '糖粉': 'Puderzucker', '泡打粉': 'Backpulver', '吉利丁': 'Gelatine', '可可粉': 'Kakaopulver', '巧克力': 'Schokolade', '咖啡': 'Kaffee', '西米': 'Tapiokaperlen', '可乐': 'Cola',
     '火锅底料': 'Hotpot-Suppenbasis', '咖喱': 'Currywürfel', '芝麻酱': 'Sesampaste (Tahini)', '腐乳': 'fermentierter Tofu', '芥末': 'Senf', '蛋黄酱': 'Mayonnaise', '鱼露': 'Fischsauce', '味噌': 'Miso', '味醂': 'Mirin', '黄酒': 'Shaoxing-Wein', '啤酒': 'Bier', '红酒': 'Rotwein', '白酒': 'Korn', '猪油': 'Schweineschmalz', '胡椒': 'Pfeffer',
+    '粉条': 'Glasnudeln', '木薯淀粉': 'Tapiokastärke', '木薯粉': 'Tapiokastärke', '豌豆淀粉': 'Erbsenstärke', '豌豆粉': 'Erbsenstärke', '澄面': 'Weizenstärke', '澄粉': 'Weizenstärke', '小麦淀粉': 'Weizenstärke',
+    '蒜苔': 'Knoblauchsprossen', '梅干菜': 'getrockneter Senfkohl (Mei Gan Cai)', '芥菜疙瘩': 'eingelegte Senfknolle', '章鱼': 'Oktopus', '八爪鱼': 'Oktopus', '蟹棒': 'Surimi', '蟹柳': 'Surimi', '白芸豆': 'weiße Bohnen', '午餐肉': 'Frühstücksfleisch', '海蜇': 'Qualle', '牛板油': 'Rindertalg',
     '酵母': 'Hefe', '小苏打': 'Natron', '姜蒜': 'Ingwer und Knoblauch',
     '淀粉水': 'Speisestärke-Wasser', '水淀粉': 'Speisestärke-Wasser'
   };
 
   var ASIA_CORE = [
     '鹿茸菇', '羊肚菌', '竹荪', '舞茸', '姬松茸', '鸡油菌', '虫草花', '茶树菇', '秀珍菇', '海鲜菇',
-    '蟹味菇', '白玉菇', '银耳', '木耳', '黑木耳', '海带', '裙带菜', '虾皮', '腐竹', '千张', '豆皮',
+    '蟹味菇', '白玉菇', '银耳', '木耳', '黑木耳', '海带', '裙带菜', '虾皮', '腐竹', '千张', '豆皮', '油面筋',
     '油豆腐', '豆泡', '莲藕', '山药', '芋头', '竹笋', '春笋', '丝瓜', '空心菜', '菜心', '韭菜',
-    '苦瓜', '莴笋', '豆芽', '米粉', '粉丝', '乌冬', '年糕', '紫菜', '酸菜', '泡菜'
+    '苦瓜', '莴笋', '豆芽', '米粉', '粉丝', '乌冬', '年糕', '紫菜', '酸菜', '泡菜', '蒜薹', '蒜苔', '海蜇'
   ];
   var ASIA_PANTRY = [
     '豆瓣酱', '甜面酱', '黄豆酱', '豆豉', '泡椒', '泡姜', '花雕酒', '料酒', '老抽', '蚝油',
     '香油', '芝麻油', '花椒', '八角', '桂皮', '十三香', '五香粉', '鸡精', '味精', '蒸鱼豉油',
-    '辣椒酱', '干香菇', '干木耳', '腐乳', '海鲜酱', '叉烧酱', '沙茶酱', '辣椒面'
+    '辣椒酱', '干香菇', '干木耳', '腐乳', '海鲜酱', '叉烧酱', '沙茶酱', '辣椒面', '梅干菜', '芥菜疙瘩'
   ];
 
   function clean(name) {
@@ -92,7 +94,7 @@
     if (own(n)) return DE[n];
     n = n.replace(/[\s\d：:].*$/, '');
     if (/[、，,&+]|或/.test(n)) return ''; // 一行写了好几样，不猜是哪样
-    var base = n.replace(/[片末丝段圈粒碎块条瓣]$/, '');
+    var base = /(粉丝|粉条|面条)$/.test(n) ? n : n.replace(/[片末丝段圈粒碎块条瓣]$/, ''); // 白面条不是白面，绿豆粉丝不是绿豆粉
     if (own(base)) return DE[base];
     // 只认词尾：黑芝麻是芝麻，小米辣不是小米、小油菜不是油。米粉除外，糯米粉不是米粉
     for (var i = 1; i < base.length - 1; i++) { var k = base.slice(i); if (k !== '米粉' && own(k)) return DE[k]; }

@@ -42,8 +42,7 @@
   window.isAsia = function (name) { return !!(window.DEShop && DEShop.asia && DEShop.asia(name)); };
   window.shopText = function () { // 发给别人看的纯文字清单，只列还没买的
     var out = [];
-    mergeShop().forEach(function (e) {
-      if (e.keys.every(function (k) { return shopDone.has(k); })) return;
+    mergeShop(true).forEach(function (e) {
       var de = shopDE(e.name), amt = mergedAmt(e);
       out.push('- ' + e.name + (de ? '（' + de + '）' : '') + (amt ? ' ' + amt : ''));
     });
@@ -75,17 +74,17 @@
 
   /* ---------- 一句话拆成几样：“买了牛肉两斤、土豆和洋葱” ---------- */
   var LEAD = /^(?:呃|嗯|啊|那个|然后|今天|昨天|刚刚|刚才|刚|我们?|又|还|家里|冰箱里?|里面|要|[得去](?=买))*(?:(?:买了|买|有(?!机)|剩了|剩下|剩|加上|加了|来(?=点|些|[\d一两半]))(?:点儿?|些)?)?/;
-  var QTY = '(?:\\d+(?:\\.\\d+)?|[一二两三四五六七八九十半几]+)\\s*(?:千克|公斤|毫升|kg|ml|g|[克斤两升个根头把块瓣粒袋包瓶盒棵颗只条罐])';
+  var QTY = '(?:\\d+(?:\\.\\d+)?|[一二两三四五六七八九十半几]+)\\s*(?:千克|公斤|毫升|kg|ml|g|[克斤两升个根头把块瓣粒袋包瓶盒棵颗只条罐张])';
   /* “牛肉两斤土豆三个”“两斤牛肉三个土豆”：中间夹着数量的，按数量断开 */
   function byQty(p) {
     var q = p.replace(LEAD, ''), first = new RegExp('^' + QTY, 'i').test(q);
     var a = q.replace(first ? new RegExp('([一-龥])(?=' + QTY + '[一-龥])', 'gi') : new RegExp('([一-龥]' + QTY + ')(?=[一-龥])', 'gi'), '$1\n').split('\n');
     return a.length > 1 && a.every(function (x) { return x.replace(new RegExp(QTY, 'i'), '').trim(); }) ? a : null;
   }
-  var AMT = /^(?:约|大概)?((?:\d+(?:\.\d+)?|[一二两三四五六七八九十半几]+)\s*(?:千克|公斤|毫升|kg|ml|g|[克斤两升个根头片把块瓣粒碗袋包瓶盒棵颗只条罐]))(?:的)?/i;
+  var AMT = /^(?:约|大概)?((?:\d+(?:\.\d+)?|[一二两三四五六七八九十半几]+)\s*(?:千克|公斤|毫升|kg|ml|g|[克斤两升个根头片把块瓣粒碗袋包瓶盒棵颗只条罐张]))(?:的)?/i;
   window.splitWords = function (s, whole) {
     var out = [];
-    String(s).replace(/(\d)\s+(?=(?:千克|公斤|毫升|kg|ml|g|[克斤两升个根头片把块瓣粒碗袋包瓶盒棵颗只条罐])(?![A-Za-z一-龥]))/gi, '$1')
+    String(s).replace(/(\d)\s+(?=(?:千克|公斤|毫升|kg|ml|g|[克斤两升个根头片把块瓣粒碗袋包瓶盒棵颗只条罐张])(?![A-Za-z一-龥]))/gi, '$1')
       .split(/[、,，;；。！!\n]+|(?<![A-Za-zÀ-ÿ])\s+|\s+(?![A-Za-zÀ-ÿ])|还有|以及|(?:另外|然后)/).forEach(function (p) {
       p = p.trim(); if (!p) return;
       if (/^\d+$/.test(p) && out.length && !out[out.length - 1].a) { out[out.length - 1].a = p; return; }
@@ -96,7 +95,7 @@
         x = x.trim(); var a = '', m;
         if (!(window.pantryKnow && pantryKnow(x, true))) x = x.replace(LEAD, '');
         if ((m = x.match(AMT)) && x.length > m[0].length) { a = m[1]; x = x.slice(m[0].length); }
-        else if ((m = x.match(/^(.*?[一-龥])((?:\d+(?:\.\d+)?|[一二两三四五六七八九十半几]+)\s*(?:千克|公斤|毫升|kg|ml|g|[克斤两升个根头把块瓣粒袋包瓶盒棵颗只条罐]))$/i)) && !(window.pantryKnow && pantryKnow(x, true))) { x = m[1]; a = m[2]; }
+        else if ((m = x.match(/^(.*?[一-龥])((?:\d+(?:\.\d+)?|[一二两三四五六七八九十半几]+)\s*(?:千克|公斤|毫升|kg|ml|g|[克斤两升个根头把块瓣粒袋包瓶盒棵颗只条罐张]))$/i)) && !(window.pantryKnow && pantryKnow(x, true))) { x = m[1]; a = m[2]; }
         x = x.replace(/(?:了|吧|呢|啊)$/, '').trim(); if (!x) return;
         var tiles = window.pantryTiles ? pantryTiles(x) : null; if (whole && !cut && tiles && tiles.length < 3) tiles = null; // “牛奶巧克力”是一样东西
         (tiles || [x]).forEach(function (w, i) { out.push({ n: w, a: i ? '' : a }); });
@@ -115,6 +114,7 @@
   var CUT = [[/鱼.*(?:净肉|去骨|去刺|片|柳)|鱼肉/, 18], [/五花/, 9], [/鲈|鲤|鲫|草鱼|黄鱼|武昌|鳊|带鱼|黑鱼|清江鱼|整条|整鱼/, 10], [/羊蝎子/, 9], [/兔/, 14], [/^(?:小|老|笨|柴|仔|嫩|肥|大)?鸡$/, 12], [/大鹅|整鸭/, 11], [/鸡胸/, 23], [/鸡翅/, 17], [/里脊/, 21], [/牛腩|肥牛/, 17], [/骨|带皮|整鸡|三黄鸡|公鸡|土鸡|鸡腿(?!肉)/, 14], [/嫩豆腐|南豆腐|内酯/, 6], [/老豆腐|北豆腐/, 12], [/虾仁/, 16]];
   /* 一份做法的蛋白质：g＝整份，n～n2＝几人份，per＝每人至少多少；有一样主料没写克数就估不出，返回 null */
   window.proteinOf = function (r) { var p = proRaw(r); return p && p.g >= 15 ? p : null; };
+  window.proteinRaw = function (r) { return proRaw(r); }; // 不足 15 克的也给，一周合计用
   function proRaw(r) {
     if (!r || !r.ing.length) return null;
     if (r.pro !== undefined) return r.pro;
@@ -155,24 +155,40 @@
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function plainName(s) { return String(s).replace(/[（(][^）)]*[）)]/g, '').replace(/^[^：]{1,4}：/, '').trim(); }
   function nAmt(s) { return String(s).replace(/[（(][^）)]*[）)]|约|大概|\s/g, '').replace(/[一二两三四五六七八九]/g, function (c) { return { 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }[c]; }); }
+  /* “不用倒油”“盐不用加”“不要放盐和糖”说的都不是要放；“分别刷油”是要放 */
+  var NO = '(?:(?:不用|不要|(?<![分特区])别|无需|不需要|不必|不再)(?:再|额外)?(?:倒入|放入|加入|倒|放|加|刷|抹|淋)?|不(?:倒|放|加|刷|抹|淋))', HASN = /[\d一二两三四五六七八九十半¼½¾⅓⅔]/;
   window.stepIngs = function (r, step) {
-    var out = [], seen = {}, text = step.replace(/[香蚝椒麻红酱黄]油|椒盐|洋葱|鸡[蛋精]|鱼香|糖醋/g, function (w) { return r.ing.concat(r.sea).some(function (i) { return plainName(i[0]).indexOf(w) >= 0; }) ? w : '　　'; }), rows = r.ing.concat(r.sea);
-    rows.map(function (i) { return { r: i, n: plainName(i[0]) }; })
-      .sort(function (a, b) { return b.n.length - a.n.length; }).forEach(function (x) {
-        if (x.n.length < 2 && !/^[盐糖醋葱姜蒜油虾鱼鸡]$/.test(x.n)) return;
-        if (x.n.length > 1 && text.indexOf(x.n) >= 0 && !/[\d一二两三四五六七八九十半¼½¾⅓⅔]/.test(x.r[1] || '')) { text = text.split(x.n).join('　'); return; } // “芝麻香油 几滴”先占住，免得“油”认到它
-        if (!needBuy(x.r) || !/[\d一二两三四五六七八九十半¼½¾⅓⅔]/.test(x.r[1] || '')) return;
-        var at = text.indexOf(x.n), same = rows.filter(function (i) { return plainName(i[0]) === x.n; }).length > 1;
-        if (at < 0 && !same) return; if (step.indexOf(x.n) < 0) return;
-        // 同一样料分几次放，或步骤里自己写了量：只有对得上的那行才显示，分不清就不显示
-        var near = step.match(new RegExp('(' + NQ + ')的?' + esc(x.n) + '|' + esc(x.n) + '(' + NQ + ')')), said = near && (near[1] || near[2]);
-        if (same ? !said || nAmt(said) !== nAmt(x.r[1]) : said && nAmt(said) !== nAmt(x.r[1])) { text = text.split(x.n).join('　'); return; }
-        // 估的是整道菜的量：分几步放的只在头一次写“共约”，“留一点底油”这种不写
-        var est = EST.has(x.r), at1 = est ? r.steps.filter(function (s) { return s.indexOf(x.n) >= 0; }) : [], many = at1.length > 1;
-        if (est && (many && at1[0] !== step || new RegExp('(?:一点|少许|几滴|剩下|底|手心|适量)的?' + esc(x.n)).test(step))) { text = text.split(x.n).join('　'); return; }
-        text = text.split(x.n).join('　'); // 长的先认：认了“白胡椒粉”就不再算“胡椒粉”
-        var key = x.n + nAmt(x.r[1]); if (seen[key]) return; seen[key] = 1; out.push({ at: step.indexOf(x.n), h: '<span>' + E(x.r[0]) + ' <b' + (est ? ' class="est"' : '') + '>' + (many ? '共' : '') + E(clScale(x.r[1], window.clK)) + '</b></span>' });
-      });
+    var rows = r.ing.concat(r.sea), names = [], out = [];
+    rows.forEach(function (i) { var n = plainName(i[0]); if (n && names.indexOf(n) < 0) names.push(n); });
+    if (!names.length) return '';
+    names.sort(function (a, b) { return b.length - a.length; });
+    var any = '(?:' + names.map(esc).join('|') + ')';
+    var no1 = new RegExp(NO + '(?:' + NQ + '的?)?' + any + '(?:[、和跟与及或]' + any + ')*(?!太|过|多了)', 'g'), no2 = new RegExp(any + '(?:就|都|也)?(?:不用|不要|别|无需|不必|不)再?(?:放|加|倒)(?!太|过|多|得)', 'g');
+    // 用料表里没有的“酱油、洋葱”和不要放的，先盖住，免得里头的“油”“葱”被认出来
+    var mask = function (s) {
+      return s.replace(/[香蚝椒麻红酱黄]油|椒盐|洋葱|鸡[蛋精]|鱼香|糖醋/g, function (w) { return names.some(function (n) { return n.indexOf(w) >= 0; }) ? w : '　　'; }).replace(no1, '　').replace(no2, '　');
+    };
+    var usesIn = function (s, n) { s = mask(s); names.forEach(function (w) { if (w.length > n.length && w.indexOf(n) >= 0) s = s.split(w).join('　'); }); return s.indexOf(n) >= 0; };
+    var text = mask(step);
+    names.forEach(function (n) { // 长的先认，认完盖住：认了“白胡椒粉”就不再算“胡椒粉”
+      if (n.length < 2 && !/^[盐糖醋葱姜蒜油虾鱼鸡]$/.test(n)) return;
+      var t = text; if (t.indexOf(n) < 0) return;
+      text = t.split(n).join('　');
+      var all = rows.filter(function (i) { return plainName(i[0]) === n; }), same = all.length > 1;
+      // 同一样料分几次放，或步骤里自己写了量：只有对得上的那行才显示，分不清就不显示
+      var near = t.match(new RegExp('(' + NQ + ')的?' + esc(n) + '|' + esc(n) + '(' + NQ + ')')), said = near && (near[1] || near[2]);
+      var ok = all.filter(function (i) { return needBuy(i) && HASN.test(i[1] || '') && (said ? nAmt(said) === nAmt(i[1]) : !same); });
+      if (!ok.length) return;
+      var x = ok[0], label = x[0];
+      if (ok.length > 1) { // 腌料和碗汁都是 2 克盐：看步骤里提的是哪个，看不出就只写“盐”
+        var by = ok.filter(function (i) { var m = String(i[0]).match(/^([^：]{1,4})：/); return m && step.indexOf(m[1]) >= 0; });
+        if (by.length === 1) { x = by[0]; label = x[0]; } else label = n;
+      }
+      // 估的是整道菜的量：分几步放的只在头一次写“共约”，“留一点底油”这种不写
+      var est = EST.has(x), at1 = est ? r.steps.filter(function (s) { return usesIn(s, n); }) : [], many = at1.length > 1;
+      if (est && (many && at1[0] !== step || new RegExp('(?:一点|少许|几滴|剩下|底|手心|适量)的?' + esc(n)).test(t))) return;
+      out.push({ at: step.indexOf(n), h: '<span>' + E(label) + ' <b' + (est ? ' class="est"' : '') + '>' + (many ? '共' : '') + E(clScale(x[1], window.clK)) + '</b></span>' });
+    });
     return out.length ? '<p class="ck-use">' + out.sort(function (a, b) { return a.at - b.at; }).map(function (x) { return x.h; }).join('') + '</p>' : '';
   };
   /* 做到一半切出去、被系统关掉，回来接着做 */
