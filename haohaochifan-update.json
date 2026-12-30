@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612301754,
+  "version": 202612302256,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612301754.txt",
-  "sha256": "084482784a162d3fa9302f7a82a5765a0eb0e459a6e4b0c2b312b9df4a0034f9",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612302256.txt",
+  "sha256": "25bc636d9939e72686381d511c1bf5232f588ca70d0370a3f13b460e321709a5",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 58664261,
-  "notes": "多了13道常见菜；做饭时每步用量更全；按钮更好点，说明更短"
+  "size": 58667232,
+  "notes": "一周页加了“减脂一周”：牛肉鸡肉为主，练三天休一天再练三天"
  }
 }

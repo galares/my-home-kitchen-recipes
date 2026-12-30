@@ -187,19 +187,42 @@
       '</details>' +
       '<div class="week-actions"><button class="btn primary" id="wkGen">重新排一周</button></div>' +
       '</div>' +
+      '<div id="wkCut" hidden></div>' +
+      '<div id="wkPlan">' +
       '<p class="wk-sum" id="wkSummary"></p>' +
       '<div class="week-days" id="weekDays"></div>' +
       '<div class="week-cart"><button class="btn" id="wkShop">这一周的用料加入清单</button><p class="small" id="wkStatus" role="status"></p></div>' +
-      '<details class="week-more" id="wkMore"><summary>营养缺口和亚超食材</summary><p class="week-note" id="wkGap"></p><p class="week-note" id="wkDeNote"></p></details>';
+      '<details class="week-more" id="wkMore"><summary>营养缺口和亚超食材</summary><p class="week-note" id="wkGap"></p><p class="week-note" id="wkDeNote"></p></details></div>';
+  }
+  /* 固定的减脂增肌一周：只显示，不参与排菜，也不动另外两种的数据。热量按食物数据估 */
+  var CUT = [['练', 2120, '辣椒炒鸡胸肉', '只做一份，肉 150 克', '洋葱炒牛肉', '肉加到 300 克'], ['练', 2180, '', '', '香菇滑鸡', '去皮去骨鸡腿肉 300 克'], ['练', 2200, '', '', '双椒碎牛肉', '低脂牛肉末 300 克'],
+    ['休息', 1960, '', '', '黑椒蒜香鸡胸肉', '鸡胸 300 克'], ['练', 2120, '', '', '包菜炒牛肉', '肉加到 300 克'], ['练', 2250, '', '', '咖喱鸡块', '去皮去骨鸡腿肉 300 克，油 10 克'], ['练', 2180, '', '', '小炒黄牛肉', '只做一份，肉 150 克']];
+  function cutHTML() {
+    var row = function (n, sub) { return '<div class="week-slot has-ph">' + (art(n) || '<span class="art no-ph">' + icon('bowl') + '</span>') + '<button class="week-open" data-open="' + E(n) + '" aria-label="查看 ' + E(n) + '"><span>' + E(n) + '</span><span class="week-sub">' + E(sub) + '</span></button></div>'; };
+    var meal = function (lab, rice, body) { return '<div class="week-meal"><div class="week-meal-head"><b>' + lab + '</b><span>生米 ' + rice + ' 克</span></div>' + body + '</div>'; };
+    return '<p class="wk-sum"><b>每天早饭和加餐一样</b>早饭：燕麦 60 克、高蛋白牛奶 300 毫升、鸡蛋 2 个。<br>加餐：低脂奶酪（Magerquark）150 克、香蕉 1 根。</p><div class="week-days">' +
+      CUT.map(function (d, i) {
+        var prev = i && CUT[i - 1][4], rest = d[0] === '休息', cur = function (n) { return n === '咖喱鸡块'; };
+        return '<div class="week-day"><div class="week-day-head"><h3>' + DAYS[i] + '　' + d[0] + '</h3><span class="small">约 ' + d[1] + ' 千卡</span></div>' +
+          meal('午餐', cur(prev) ? 60 : rest ? 70 : 100, row(prev || d[2], prev ? '前一晚做好的第二份，热透再吃' : d[3])) +
+          meal('晚餐', cur(d[4]) ? 60 : rest ? 60 : 80, row(d[4], (i < 6 ? '做两份，' : '') + d[5])) + '</div>';
+      }).join('') + '</div>' +
+      '<p class="week-note">一份肉 150 克（生重），一份油 10 克（约一汤匙），菜谱里写得多就少放。菜每天约 500 克，不够另加西兰花或沙拉。</p>' +
+      '<p class="week-note">买肉：鸡胸 450 克，去皮去骨鸡腿肉 600 克，瘦牛肉 750 克，低脂牛肉末 300 克。周四以后用的先冷冻，提前一晚放冷藏解冻。</p>' +
+      '<p class="week-note">每天蛋白约 140 到 150 克。热量是估的，牛奶以包装为准。</p>';
   }
   function paintMode() {
     if (!$('wkMode')) return;
-    $('wkMode').innerHTML = [['cl', '村驴家常菜'], ['nut', '增肌营养版']].map(function (x) { return '<button data-wkmode="' + x[0] + '" class="' + (mode === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
-    $('wkCl').hidden = mode !== 'cl'; $('wkNut').hidden = mode !== 'nut'; $('wkMore').hidden = mode !== 'nut';
+    var cut = !!settings.cut;
+    $('wkMode').innerHTML = [['cl', '村驴家常菜'], ['nut', '增肌营养版'], ['cut', '减脂一周']].map(function (x) { return '<button data-wkmode="' + x[0] + '" class="' + ((cut ? 'cut' : mode) === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('');
+    $('wkCl').hidden = cut || mode !== 'cl'; $('wkNut').hidden = cut || mode !== 'nut'; $('wkPlan').hidden = cut; $('wkCut').hidden = !cut;
+    if (cut && !$('wkCut').innerHTML) $('wkCut').innerHTML = cutHTML();
+    $('wkMore').hidden = mode !== 'nut';
     $('wkLine').textContent = '每天 ' + settings.kcal + ' 千卡、蛋白 ' + settings.protein + ' 克，' + (settings.mealCount === 3 ? '加一顿加餐，' : '') + '每餐' + (settings.maxTime === 20 ? ' 20 分钟内' : settings.maxTime === 30 ? '约 30 分钟' : ' 45 分钟以上');
   }
   function setMode(m) { // 换一种排法：那边排过就拿回来，没排过现排
-    if (m === mode) return;
+    var was = settings.cut; settings.cut = m === 'cut' ? 1 : 0;
+    if (m === 'cut' || m === mode) { if (was !== settings.cut) { save(); paintMode(); } return; }
     var keep = plan, other = state.alt;
     mode = m;
     plan = other && !!other.cl === (m === 'cl') ? other : (m === 'cl' ? generateCl() : generate(state.seed));
@@ -234,7 +257,7 @@
     var n = plan.days.length || 1;
     var snack = plan.days.some(function (d) { return d.meals.some(function (m) { return m.label === '加餐' && m.slots.length; }); });
     var meals = snack ? '三餐（含加餐）' : '两餐';
-    el.textContent = '日均 ' + Math.round(tot.kcal / n) + ' 千卡，蛋白 ' + Math.round(tot.protein / n) + ' 克（目标 ' + settings.protein + ' 克）。' + breakfast(settings.protein - tot.protein / n, settings.kcal - tot.kcal / n);
+    el.innerHTML = '<b>日均 ' + Math.round(tot.kcal / n) + ' 千卡，蛋白 ' + Math.round(tot.protein / n) + ' 克</b>' + breakfast(settings.protein - tot.protein / n, settings.kcal - tot.kcal / n);
     var gap = $('wkGap');
     if (gap) {
       var gapP = settings.protein - tot.protein / n;
