@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "publishedAt": "2026-12-30",
+ "publishedAt": "2027-01-02",
  "app": {
   "versionName": "9.7",
   "versionCode": 28,
@@ -25,12 +25,12 @@
   "notes": "新增 243 道抖音收藏里的菜谱，换了新界面和成品照；修好了更新时提示文件过多"
  },
  "web2": {
-  "version": 202612302256,
+  "version": 202701020344,
   "minApp": 27,
-  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202612302256.txt",
-  "sha256": "25bc636d9939e72686381d511c1bf5232f588ca70d0370a3f13b460e321709a5",
+  "list": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/202701020344.txt",
+  "sha256": "909ee73847848359b0e5da09b71cb7b39b95e6b72fee520db6515f6a64bfe273",
   "files": "https://raw.githubusercontent.com/galares/my-home-kitchen-recipes/main/web2/files/",
-  "size": 58667232,
-  "notes": "一周页加了“减脂一周”：牛肉鸡肉为主，练三天休一天再练三天"
+  "size": 58787750,
+  "notes": "新加两道菜：铁锅烀咸菜、牛肉大葱水饺"
  }
 }
